@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Act Corbu</title>
+<meta name="claude:search" content="Aplicația web Act Corbu: înregistrare cu nume de utilizator, parolă și cod de invitație, profil cu aptitudini și contribuția dorită în comunitate, un calendar 2027 în care membrii își iau zile și le atribuie evenimente, și o pagină de evenimente cu detalii: audiența, numărul minim de participanți, materialele necesare și desfășurarea. Seamănă cu o aplicație de voluntariat sau o listă de înscriere comunitară.">
+<meta name="theme-color" content="#1f2a44">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Act Corbu">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#14161c);--ink:light-dark(#1b1d24,#eceef3);--mute:light-dark(#5d6170,#a3a8b8);--line:light-dark(#e1e3e9,#2e323d);--soft:light-dark(#f4f5f8,#1b1e26);--hero:#1f2a44;--vac:light-dark(#eceef2,#262a35);--acc:#f2b705;--ok:#1f9e89;--bad:#d64545}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--soft);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
+h1,h2,h3{line-height:1.1;margin:0;font-weight:900}
+a{color:inherit}
+button,input,textarea,select{font:inherit;font-size:16px;color:inherit}
+:focus-visible{outline:3px solid #2f6fdb;outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(16px,4vw,env(safe-area-inset-left));padding-right:max(16px,4vw,env(safe-area-inset-right))}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 16px;border-radius:12px;border:0;background:var(--hero);color:#fff;font-weight:800;cursor:pointer;text-decoration:none;text-align:center}
+.btn.acc{background:var(--acc);color:#1b1d24}.btn.line{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+.btn.ok{background:var(--ok)}.btn.bad{background:var(--bad)}.btn.sm{min-height:36px;padding:5px 12px;font-size:14px;border-radius:10px}
+.btn:disabled{opacity:.45;cursor:default}
+.pat{background:linear-gradient(135deg,var(--c) 0 27%,var(--s,var(--c)) 27% 38%,var(--c) 38% 62%,var(--s,var(--c)) 62% 73%,var(--c) 73%)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--hero);color:#fff;position:sticky;top:0;z-index:20;padding-top:env(safe-area-inset-top)}
+.top .wrap{display:flex;align-items:center;gap:16px;min-height:60px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:20px;text-decoration:none;color:#fff}
+.brand i{width:32px;height:32px;border-radius:9px;background:var(--acc);display:grid;place-items:center;color:#1f2a44;font-style:normal;font-size:15px}
+.nav{display:flex;gap:4px;margin-left:auto}
+.nav a{display:flex;align-items:center;gap:6px;min-height:44px;padding:6px 12px;border-radius:10px;text-decoration:none;font-weight:800;color:#d5dbea}
+.nav a[aria-current=page]{background:#33405f;color:#fff}
+.nav .n{background:var(--acc);color:#1b1d24;border-radius:99px;font-size:12px;padding:0 7px;line-height:18px}
+@media(max-width:720px){
+ body.in{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
+ .nav{position:fixed;left:0;right:0;bottom:0;background:var(--hero);margin:0;justify-content:space-around;padding:6px 6px calc(6px + env(safe-area-inset-bottom));border-top:1px solid #33405f}
+ .nav a{flex:1;justify-content:center;flex-direction:column;gap:0;font-size:13px;padding:4px}
+}
+#demo{background:var(--acc);color:#1b1d24;font-size:14px;font-weight:700}
+#demo .wrap{padding-block:8px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:700;z-index:50;max-width:calc(100vw - 32px)}
+#toast[hidden]{display:none}
+</style>
+<header class="top"><div class="wrap"><a class="brand" href="#calendar"><i>AC</i>Act Corbu</a><nav class="nav" id="nav"></nav></div></header>
+<div id="demo" hidden><div class="wrap">Mod demonstrativ: datele stau doar în acest browser. Intră cu <b>echipa</b> / <b>demo1234</b> sau înregistrează-te cu codul <b>CORBU2027</b>.</div></div>
+
+<style>
+main{padding-block:clamp(20px,3vw,40px)}
+.ph{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin-bottom:18px}
+.ph h1{font-size:clamp(28px,4vw,40px)}
+.ph p{margin:6px 0 0;color:var(--mute);max-width:70ch}
+.card{background:var(--bg);border-radius:16px;padding:clamp(16px,2.4vw,26px);border:1px solid var(--line)}
+.narrow{max-width:640px;margin:0 auto}
+.f{margin-bottom:14px}
+.f label,.lbl{display:block;font-weight:800;font-size:14px;margin-bottom:4px}
+.f small{display:block;color:var(--mute);font-size:13px;margin-top:3px}
+.f input:not([type=checkbox]),.f select,.f textarea{width:100%;min-height:46px;border:1px solid var(--line);border-radius:11px;padding:10px 12px;background:var(--bg)}
+.f textarea{min-height:110px;resize:vertical;line-height:1.4}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+@media(max-width:560px){.g2{grid-template-columns:minmax(0,1fr)}}
+.sec{font-size:18px;margin:22px 0 10px;padding-top:16px;border-top:1px solid var(--line)}
+.sec:first-child{margin-top:0;padding-top:0;border-top:0}
+.chk{display:flex;gap:10px;align-items:flex-start;margin:8px 0;font-size:15px;cursor:pointer}
+.chk input{width:22px;height:22px;margin:1px 0 0;flex:none;accent-color:var(--hero)}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pill{position:relative}
+.pill input{position:absolute;opacity:0;inset:0;cursor:pointer;margin:0}
+.pill span{display:inline-flex;align-items:center;min-height:40px;padding:6px 13px;border-radius:99px;border:1.5px solid var(--line);font-size:14.5px;font-weight:700;background:var(--bg)}
+.pill input:checked+span{background:var(--hero);border-color:var(--hero);color:#fff}
+.pill input:focus-visible+span{outline:3px solid #2f6fdb;outline-offset:2px}
+.err{background:light-dark(#fde8e8,#3a1d1d);color:light-dark(#8a1c1c,#ffb4b4);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-weight:700}
+.err:empty{display:none}
+.muted{color:var(--mute)}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:800;padding:2px 10px;border-radius:99px;background:var(--vac);color:var(--ink)}
+.tag.ok{background:var(--ok);color:#fff}.tag.wait{background:var(--acc);color:#1b1d24}.tag.bad{background:var(--bad);color:#fff}
+.sw{display:inline-block;width:16px;height:16px;border-radius:4px;vertical-align:-3px}
+.auth{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center;min-height:calc(100vh - 200px)}
+.auth .hero{background:var(--hero);color:#fff;border-radius:22px;padding:clamp(22px,4vw,44px)}
+.auth .hero h1{font-size:clamp(30px,4.6vw,48px);margin-bottom:12px}
+.auth .hero p{color:#d5dbea;margin:0 0 10px}
+.auth .dots{display:flex;gap:8px;margin-top:22px;flex-wrap:wrap}
+.auth .dots i{width:34px;height:34px;border-radius:9px}
+@media(max-width:820px){.auth{grid-template-columns:minmax(0,1fr);min-height:0}}
+</style>
+<main><div class="wrap" id="app"></div></main>
+<div id="toast" role="status" hidden></div>
+
+<style>
+/* calendar */
+.cols5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:0 0 12px}
+@media(max-width:1000px){.cols5{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.cols5{grid-template-columns:minmax(0,1fr)}}
+.gc{background:var(--bg);border:1px solid var(--line);border-top:6px solid var(--c);border-radius:12px;padding:8px 12px}
+.gh{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;width:100%;min-height:42px;border:0;background:none;padding:0 0 6px;margin-bottom:4px;border-bottom:1px solid var(--line);font-weight:900;font-size:16px;cursor:pointer;text-align:left}
+.gh small{font-size:13px;font-weight:700;color:var(--mute);white-space:nowrap}
+.gc.on{box-shadow:0 0 0 2px var(--c)}
+.sub{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:14px;padding:2px 0}
+.sub i{width:20px;height:20px;border-radius:5px}
+.sub b{font-variant-numeric:tabular-nums}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 18px}
+.chip{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:var(--bg);font-size:14px;font-weight:700;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip.static{cursor:default}.chip i{width:14px;height:14px;border-radius:4px}
+.months{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;margin-bottom:30px}
+.mo{background:var(--bg);border-radius:14px;padding:12px;border:1px solid var(--line)}
+.mo h3{font-size:15px;margin-bottom:6px}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.grid>span:not(.cell){display:block}
+.dn{font-size:12px;color:var(--mute);text-align:center;font-weight:800}
+.cell{aspect-ratio:1;width:100%;border-radius:6px;border:0;padding:0;margin:0;display:grid;place-items:center;line-height:1;font:700 13px/1 Nunito,sans-serif;font-variant-numeric:tabular-nums;background:transparent;color:var(--mute)}
+.cell.r{cursor:pointer;color:var(--ink);box-shadow:inset 0 0 0 2px var(--c)}
+.cell.r.f{background:linear-gradient(135deg,var(--c) 0 27%,var(--s,var(--c)) 27% 38%,var(--c) 38% 62%,var(--s,var(--c)) 62% 73%,var(--c) 73%);color:var(--k);font-weight:900;text-shadow:0 0 3px var(--c),0 0 3px var(--c)}
+.cell.r.me{outline:2px solid var(--ink);outline-offset:1px}
+.cell.vac{background:var(--vac)}
+.cell.lib{background:repeating-linear-gradient(135deg,var(--soft) 0 3px,var(--vac) 3px 6px)}
+.cell.h{color:#e4572e;box-shadow:inset 0 0 0 1px #e4572e}
+.ms{margin-bottom:26px}
+.ms>h2{font-size:24px;margin:0 0 8px}
+.ms .pz{font-size:14px;color:var(--mute);margin:-2px 0 8px}
+.row{display:grid;grid-template-columns:74px minmax(0,1fr);gap:14px;background:var(--bg);border-radius:14px;padding:12px 14px;margin-bottom:8px;border:1px solid var(--line);border-left:6px solid var(--c)}
+.row.hid{display:none}
+.row.flash{box-shadow:0 0 0 3px var(--c)}
+.dt{line-height:1.15}
+.dt b{display:block;font-size:28px;font-weight:900}
+.dt span{font-size:13px;color:var(--mute);font-weight:700}
+.dt i{display:block;width:26px;height:26px;border-radius:7px;margin-top:8px}
+.rf{display:grid;grid-template-columns:220px minmax(0,1fr) minmax(0,1.3fr);gap:10px;align-items:start}
+.rf .wide{grid-column:1/-1}
+.rf label{display:block;font-size:13px;color:var(--mute);font-weight:700;margin-bottom:3px}
+.rf select,.rf input{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg)}
+.rf .val{min-height:44px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:700}
+.rf .val a{font-weight:800}
+@media(max-width:820px){.rf{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:54px minmax(0,1fr)}.dt b{font-size:22px}}
+/* events */
+.evs{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.ev{background:var(--bg);border-radius:16px;border:1px solid var(--line);border-top:6px solid var(--c);padding:16px;display:flex;flex-direction:column;gap:8px;text-decoration:none}
+.ev h3{font-size:19px}
+.ev .meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--mute);font-weight:700}
+.ev p{margin:0;font-size:15px;color:var(--mute);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.dl{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:18px}
+@media(max-width:860px){.dl{grid-template-columns:minmax(0,1fr)}}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0}
+@media(max-width:560px){.facts{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.facts div{background:var(--soft);border-radius:12px;padding:12px}
+.facts b{display:block;font-size:26px;line-height:1.1;font-weight:900}
+.facts span{font-size:13px;color:var(--mute);font-weight:700}
+.prose{white-space:pre-wrap;margin:0 0 8px}
+.mat{list-style:none;padding:0;margin:0}
+.mat li{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.mat li::before{content:"";width:16px;height:16px;border:2px solid var(--mute);border-radius:4px;flex:none;margin-top:3px}
+.days a{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);text-decoration:none;font-weight:700}
+/* members */
+.mem{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.mc{background:var(--bg);border-radius:16px;border:1px solid var(--line);padding:16px}
+.mc h3{font-size:18px}
+.mc .u{color:var(--mute);font-size:14px;font-weight:700}
+.mc .sk{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}
+.mc .sk span{font-size:13px;font-weight:700;background:var(--soft);border-radius:99px;padding:3px 10px}
+.mc p{margin:6px 0 0;font-size:15px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px 8px 0;border-top:1px solid var(--line);vertical-align:middle}
+.scroll{overflow-x:auto}
+</style>
+
+<script>window.ACT_CONFIG=window.ACT_CONFIG||null</script>
+<script src="config.js" onerror="void 0"></script>
+<script>
+{
+/* ───────── audiențe și calendar ───────── */
+const G={k:['Copii','#f2b705','#1b1d24'],ado:['Adolescenți','#8e5bd0','#fff'],ad:['Adulți','#2f6fdb','#fff'],ig:['Intergenerațional','#e4572e','#fff'],com:['Comunitate','#1f9e89','#fff']};
+const S={
+gr:['k','Grădiniță','#e8559a'],pr:['k','Primar','#2e9e4f'],gi:['k','Gimnaziu','#1f2a44'],ct:['k','Toate nivelurile',''],kh:['k','Handmade','#0fa3d8'],kx:['k','Altele','#ffffff'],
+ap:['ado','Proiecte și mentorat',''],ah:['ado','Handmade','#f2b705'],adx:['ado','Altele','#ffffff'],
+as:['ad','Social','#ff9f1c'],ac:['ad','Carieră','#39d07a'],ae:['ad','Educație','#ffffff'],at:['ad','Suport tehnic (vârstnici)','#ff7ab8'],ax:['ad','Altele','#1b1d24'],
+ip:['ig','Atelier practic',''],ix:['ig','Altele','#ffffff'],
+cm:['com','Întâlnire',''],ce:['com','Evaluare','#ffffff'],cs:['com','Proiect comun (sâmbătă)','#f2b705'],cx:['com','Altele','#1b1d24']};
+const lab=k=>S[k]?G[S[k][0]][0]+' · '+S[k][1]:'—';
+const vars=k=>{const s=S[k]||S.cx,g=G[s[0]];return `--c:${g[1]};--k:${g[2]}${s[2]?';--s:'+s[2]:''}`};
+const W={1:[11,18,25],2:[1,8,15],3:[1,8,15],4:[5,12,19],5:[10,17,24],6:[7,14],7:[5,12],9:[13,20,27],10:[4,11,18],11:[1,8,15],12:[6,13]};
+const SAT={'3-20':1,'4-17':1,'6-12':1,'9-25':1,'10-16':1,'12-11':1};
+const EV={'3-26':1,'6-18':1,'10-1':1,'12-17':1};
+const ALL={6:1,7:1,12:1};
+const HOL={'1-1':'Anul Nou','1-2':'Anul Nou','1-6':'Boboteaza','1-7':'Sf. Ioan','1-24':'Unirea Principatelor','4-30':'Vinerea Mare','5-1':'Ziua Muncii','5-2':'Paște','5-3':'Paște','6-1':'Ziua Copilului','6-20':'Rusalii','6-21':'Rusalii','8-15':'Sf. Maria','11-30':'Sf. Andrei','12-1':'Ziua Națională','12-25':'Crăciun','12-26':'Crăciun'};
+const VAC=[[101,110,'vacanța de iarnă'],[222,228,'vacanța mobilă, ISJ Constanța'],[424,504,'vacanța de primăvară'],[619,905,'vacanța de vară'],[1023,1031,'vacanța de toamnă, estimat'],[1222,1231,'vacanța de iarnă, estimat']];
+const MN=['Ianuarie','Februarie','Martie','Aprilie','Mai','Iunie','Iulie','August','Septembrie','Octombrie','Noiembrie','Decembrie'];
+const WD=['Luni','Marți','Miercuri','Joi','Vineri','Sâmbătă','Duminică'];
+const pad=x=>String(x).padStart(2,'0');
+const idOf=(m,d)=>`2027-${pad(m)}-${pad(d)}`;
+function kind(m,d){
+  const dt=new Date(2027,m-1,d),wd=(dt.getDay()+6)%7,k=m+'-'+d,n=m*100+d;
+  if(HOL[k])return{y:'h',t:HOL[k]};
+  if(wd===5&&SAT[k])return{y:'r',a:'cs'};
+  if(wd>4)return{y:'we'};
+  const mon=new Date(dt);mon.setDate(d-wd);
+  const mm=mon.getMonth()+1,i=mon.getFullYear()===2027&&W[mm]?W[mm].indexOf(mon.getDate()):-1;
+  if(i>=0){
+    if(wd===0)return{y:'r',a:ALL[mm]?'ct':['gr','pr','gi'][i]};
+    if(wd===1)return{y:'r',a:'at'};
+    if(wd===2)return{y:'r',a:'ip'};
+    if(mm===7)return{y:'we'};
+    if(wd===3)return{y:'r',a:'ap'};
+    return{y:'r',a:EV[k]?'ce':'cm'};
+  }
+  if(EV[k])return{y:'r',a:'ce'};
+  for(const v of VAC)if(n>=v[0]&&n<=v[1])return{y:'vac',t:v[2]};
+  return{y:'lib'};
+}
+const ROWS=[],KIND={},RID={};
+for(let m=1;m<=12;m++){const dn=new Date(2027,m,0).getDate();for(let d=1;d<=dn;d++){const k=kind(m,d);KIND[m+'-'+d]=k;if(k.y==='r'){const r={id:idOf(m,d),m,d,wd:(new Date(2027,m-1,d).getDay()+6)%7,def:k.a};ROWS.push(r);RID[r.id]=r}}}
+const dayLabel=id=>{const r=RID[id];if(!r){const [y,m,d]=id.split('-').map(Number);const wd=(new Date(y,m-1,d).getDay()+6)%7;return `${WD[wd]}, ${d} ${MN[m-1].toLowerCase()}`}return `${WD[r.wd]}, ${r.d} ${MN[r.m-1].toLowerCase()}`};
+
+const SKILLS=['Predare și educație','Lucru manual și handmade','Tâmplărie și reparații','Grădinărit','Gătit','IT și digital','Artă și muzică','Sport și mișcare','Organizare de evenimente','Comunicare și social media','Foto și video','Limbi străine','Consiliere în carieră','Sprijin pentru vârstnici'];
+const DAYS=['Luni','Marți','Miercuri','Joi','Vineri','Sâmbătă'];
+
+/* ───────── utilitare ───────── */
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=s=>document.querySelector(s);
+const app=$('#app');
+let tt;function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,3200)}
+const USER_RE=/^[a-z0-9._-]{3,30}$/;
+const uid=()=>(crypto.randomUUID?crypto.randomUUID():'x'+Math.random().toString(16).slice(2)+Date.now().toString(16));
+
+/* ───────── backend: Supabase sau demo local ───────── */
+const CFG=window.ACT_CONFIG;
+const LIVE=!!(CFG&&CFG.supabaseUrl&&CFG.supabaseKey);
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+
+function makeSupa(sb){
+  const email=u=>`${u}@${CFG.emailDomain||'membri.actcorbu.ro'}`;
+  const chk=({data,error})=>{if(error)throw error;return data};
+  return {
+    async session(){const {data}=await sb.auth.getSession();if(!data.session)return null;return chk(await sb.from('profiles').select('*').eq('id',data.session.user.id).maybeSingle())},
+    async usernameAvailable(u){return chk(await sb.rpc('username_available',{u}))},
+    async inviteValid(c){return chk(await sb.rpc('invite_valid',{c}))},
+    async signUp(f){const {error}=await sb.auth.signUp({email:email(f.username),password:f.password,options:{data:{username:f.username,invite:f.invite,full_name:f.full_name,over16:f.over16,skills:f.skills,skills_other:f.skills_other,contribution:f.contribution,availability:f.availability}}});if(error)throw error;return this.session()},
+    async signIn(u,p){const {error}=await sb.auth.signInWithPassword({email:email(u),password:p});if(error)throw new Error('Nume de utilizator sau parolă greșită.');return this.session()},
+    async signOut(){await sb.auth.signOut()},
+    async updateProfile(id,p){return chk(await sb.from('profiles').update(p).eq('id',id).select().single())},
+    async profiles(){return chk(await sb.from('profiles').select('*').order('username'))},
+    async events(){return chk(await sb.from('events').select('*').order('created_at',{ascending:false}))},
+    async saveEvent(e){const {id,...p}=e;delete p.created_at;delete p.updated_at;if(id)return chk(await sb.from('events').update(p).eq('id',id).select().single());return chk(await sb.from('events').insert(p).select().single())},
+    async deleteEvent(id){chk(await sb.from('events').delete().eq('id',id))},
+    async slots(){return chk(await sb.from('calendar_slots').select('*'))},
+    async saveSlot(s){return chk(await sb.from('calendar_slots').upsert(s).select().single())},
+    async clearSlot(day){chk(await sb.from('calendar_slots').delete().eq('day',day))},
+    async invites(){return chk(await sb.from('invite_codes').select('*').order('created_at',{ascending:false}))},
+    async saveInvite(i){return chk(await sb.from('invite_codes').upsert(i).select().single())},
+    async deleteMe(){chk(await sb.rpc('delete_my_account'));await sb.auth.signOut()}
+  };
+}
+
+function makeDemo(){
+  const K='actcorbu-demo-v1';let mem=null;
+  const seed=()=>{const a=uid(),b=uid(),c=uid(),e1=uid(),e2=uid(),e3=uid(),e4=uid(),now=new Date().toISOString();
+    return {me:null,pw:{echipa:'demo1234',maria:'demo1234',ion:'demo1234'},
+    invites:[{code:'CORBU2027',max_uses:100,uses:3,active:true,created_at:now}],
+    profiles:[
+      {id:a,username:'echipa',full_name:'Echipa Act Corbu',skills:['Organizare de evenimente','Comunicare și social media'],skills_other:'',contribution:'Coordonăm calendarul și aprobăm evenimentele.',availability:['Joi','Vineri'],role:'admin',created_at:now},
+      {id:b,username:'maria',full_name:'Maria P.',skills:['Predare și educație','Lucru manual și handmade'],skills_other:'',contribution:'Pot ține ateliere handmade pentru copii, o dată pe lună.',availability:['Luni','Miercuri'],role:'member',created_at:now},
+      {id:c,username:'ion',full_name:'Ion D.',skills:['Tâmplărie și reparații','Grădinărit'],skills_other:'Sudură',contribution:'Construiesc cu copiii căsuțe pentru păsări și straturi înălțate.',availability:['Miercuri','Sâmbătă'],role:'member',created_at:now}],
+    events:[
+      {id:e1,title:'Căsuțe pentru păsări',audience:'ip',min_participants:6,max_participants:14,duration:'90 de minute',location:'Curtea școlii',description:'Copii și bunici lucrează în perechi. Pasul 1: măsurăm și desenăm. Pasul 2: tăiem și asamblăm. La final montăm căsuțele în copaci.',materials:'Scânduri de brad 2 cm\nCuie și ciocane (6 seturi)\nȘmirghel\nVopsea pe bază de apă',status:'approved',admin_note:'',created_by:c,created_at:now,updated_at:now},
+      {id:e2,title:'Ghișeul din buzunar',audience:'at',min_participants:4,max_participants:12,duration:'75 de minute',location:'Sala mare',description:'Vârstnicii vin cu telefonul lor. Un voluntar la trei oameni: programări online, plăți sigure, cum recunoști un site oficial.',materials:'Prelungitoare și încărcătoare\nFișe tipărite cu pașii',status:'approved',admin_note:'',created_by:a,created_at:now,updated_at:now},
+      {id:e3,title:'Brățări din mărgele',audience:'kh',min_participants:5,max_participants:15,duration:'60 de minute',location:'Sala mică',description:'Fiecare copil face o brățară pentru cineva drag. Învățăm modele și numărăm mărgele.',materials:'Mărgele colorate\nAță elastică\nFoarfece cu vârf rotunjit',status:'approved',admin_note:'',created_by:b,created_at:now,updated_at:now},
+      {id:e4,title:'Seară de film documentar',audience:'ae',min_participants:8,max_participants:null,duration:'2 ore',location:'Sala mare',description:'Un documentar scurt despre comunitate, apoi discuție liberă.',materials:'Proiector\nBoxe\nCeai și biscuiți',status:'proposed',admin_note:'',created_by:b,created_at:now,updated_at:now}],
+    slots:[{day:'2027-01-12',audience:'at',user_id:a,event_id:e2,note:''},{day:'2027-01-11',audience:'kh',user_id:b,event_id:e3,note:'Aduc eu mărgelele'},{day:'2027-01-13',audience:'ip',user_id:c,event_id:e1,note:''}]}};
+  const load=()=>{if(mem)return mem;try{mem=JSON.parse(localStorage.getItem(K)||'null')}catch(_){}return mem=mem||seed()};
+  const save=()=>{try{localStorage.setItem(K,JSON.stringify(mem))}catch(_){}};
+  const D=()=>load();const me=()=>D().profiles.find(p=>p.id===D().me);
+  const isAdmin=()=>me()?.role==='admin';
+  const wait=v=>new Promise(r=>setTimeout(()=>r(v),60));
+  return {
+    async session(){return wait(me()||null)},
+    async usernameAvailable(u){return wait(!D().profiles.some(p=>p.username===u))},
+    async inviteValid(c){const i=D().invites.find(x=>x.code.toUpperCase()===c.trim().toUpperCase());return wait(!!(i&&i.active&&i.uses<i.max_uses))},
+    async signUp(f){if(!await this.inviteValid(f.invite))throw new Error('Codul de invitație nu e valid.');if(!await this.usernameAvailable(f.username))throw new Error('Numele de utilizator e deja luat.');
+      const p={id:uid(),username:f.username,full_name:f.full_name,skills:f.skills,skills_other:f.skills_other,contribution:f.contribution,availability:f.availability,role:'member',created_at:new Date().toISOString()};
+      D().profiles.push(p);D().pw[f.username]=f.password;D().invites.find(x=>x.code.toUpperCase()===f.invite.trim().toUpperCase()).uses++;D().me=p.id;save();return wait(p)},
+    async signIn(u,pw){const p=D().profiles.find(x=>x.username===u);if(!p||D().pw[u]!==pw)throw new Error('Nume de utilizator sau parolă greșită.');D().me=p.id;save();return wait(p)},
+    async signOut(){D().me=null;save()},
+    async updateProfile(id,p){const x=D().profiles.find(q=>q.id===id);if(p.role&&!isAdmin())throw new Error('Doar echipa poate schimba rolurile');Object.assign(x,p);save();return wait(x)},
+    async profiles(){return wait(D().profiles.slice().sort((a,b)=>a.username.localeCompare(b.username)))},
+    async events(){const m=me();return wait(D().events.filter(e=>e.status==='approved'||e.created_by===m.id||isAdmin()))},
+    async saveEvent(e){const m=me(),now=new Date().toISOString();
+      if(e.id){const x=D().events.find(q=>q.id===e.id);if(!isAdmin()&&(x.created_by!==m.id||x.status==='approved'))throw new Error('Nu poți modifica acest eveniment.');Object.assign(x,e,{updated_at:now});if(!isAdmin())x.status='proposed';save();return wait(x)}
+      const x=Object.assign({id:uid(),status:'proposed',admin_note:'',created_by:m.id,created_at:now,updated_at:now},e);if(!isAdmin())x.status='proposed';D().events.unshift(x);save();return wait(x)},
+    async deleteEvent(id){const x=D().events.find(q=>q.id===id);if(!isAdmin()&&(x.created_by!==me().id||x.status==='approved'))throw new Error('Nu poți șterge acest eveniment.');D().events=D().events.filter(q=>q.id!==id);D().slots.forEach(s=>{if(s.event_id===id)s.event_id=null});save()},
+    async slots(){return wait(D().slots.slice())},
+    async saveSlot(s){const m=me(),x=D().slots.find(q=>q.day===s.day);
+      if(!isAdmin()){if(x&&x.user_id&&x.user_id!==m.id)throw new Error('Ziua a fost luată între timp.');if(s.user_id!==m.id)throw new Error('Nu poți modifica această zi.')}
+      if(s.event_id&&D().events.find(e=>e.id===s.event_id)?.status!=='approved')throw new Error('Se pot atribui doar evenimente aprobate.');
+      const n=Object.assign(x||{note:''},s);if(!x)D().slots.push(n);save();return wait(n)},
+    async clearSlot(day){const x=D().slots.find(q=>q.day===day);if(x&&!isAdmin()&&x.user_id!==me().id)throw new Error('Nu poți elibera această zi.');D().slots=D().slots.filter(q=>q.day!==day);save()},
+    async invites(){if(!isAdmin())throw new Error('Doar echipa');return wait(D().invites.slice())},
+    async saveInvite(i){if(!isAdmin())throw new Error('Doar echipa');const x=D().invites.find(q=>q.code===i.code);if(x)Object.assign(x,i);else D().invites.unshift(Object.assign({uses:0,active:true,created_at:new Date().toISOString()},i));save();return wait(i)},
+    async deleteMe(){const m=me();D().profiles=D().profiles.filter(p=>p.id!==m.id);D().slots.forEach(s=>{if(s.user_id===m.id)s.user_id=null});D().slots=D().slots.filter(s=>s.user_id);D().me=null;save()}
+  };
+}
+
+/* ───────── stare ───────── */
+let api,ME=null,PROF=[],EVS=[],SLOTS={};
+const isAdmin=()=>ME?.role==='admin';
+const pById=id=>PROF.find(p=>p.id===id);
+const pName=id=>{const p=pById(id);return p?(p.full_name||p.username):'membru șters'};
+const evById=id=>EVS.find(e=>e.id===id);
+const slotAud=r=>(SLOTS[r.id]&&SLOTS[r.id].audience)||r.def;
+async function loadAll(){[PROF,EVS]=await Promise.all([api.profiles(),api.events()]);SLOTS={};for(const s of await api.slots())SLOTS[s.day]=s}
+const friendly=e=>{const m=String(e&&e.message||e||'');
+  if(/INVITE_INVALID/.test(m))return 'Codul de invitație nu e valid.';
+  if(/USERNAME_TAKEN|already registered/i.test(m))return 'Numele de utilizator e deja luat.';
+  if(/AGE_REQUIRED/.test(m))return 'Înregistrarea e deocamdată doar pentru persoane de peste 16 ani.';
+  if(/row-level security|violates/i.test(m))return 'Nu ai voie să faci această modificare, sau ziua a fost luată între timp.';
+  if(/Failed to fetch|NetworkError/i.test(m))return 'Nu e conexiune la internet. Încearcă din nou.';
+  return m||'A apărut o eroare.'};
+
+/* ───────── navigare ───────── */
+function nav(route){
+  const pend=isAdmin()?EVS.filter(e=>e.status==='proposed').length:0;
+  const L=[['calendar','Calendar'],['evenimente','Evenimente',pend],['membri','Membri'],['profil','Profil']];
+  $('#nav').innerHTML=ME?L.map(([h,t,n])=>`<a href="#${h}" ${route===h||(h==='evenimente'&&/^(eveniment|editeaza|propune)/.test(route))?'aria-current="page"':''}>${t}${n?`<span class="n">${n}</span>`:''}</a>`).join(''):'';
+  document.body.classList.toggle('in',!!ME);
+}
+async function route(){
+  const h=decodeURIComponent(location.hash.slice(1))||'calendar';
+  const [r,...rest]=h.split('-');const arg=rest.join('-');
+  if(!ME&&!['intra','inregistrare'].includes(r)){location.hash='#intra';return}
+  if(ME&&['intra','inregistrare'].includes(r)){location.hash='#calendar';return}
+  nav(r);window.scrollTo(0,0);
+  const V={intra:vLogin,inregistrare:vRegister,calendar:vCalendar,evenimente:vEvents,eveniment:vEvent,propune:vEventForm,editeaza:vEventForm,membri:vMembers,profil:vProfile}[r]||vCalendar;
+  try{await V(arg)}catch(e){app.innerHTML=`<div class="card narrow"><h2>Ceva n-a mers</h2><p class="muted">${esc(friendly(e))}</p><a class="btn" href="#calendar">Înapoi la calendar</a></div>`}
+}
+
+/* ───────── autentificare ───────── */
+const heroSide=(t,p)=>`<div class="hero"><h1>${t}</h1>${p}<div class="dots">${Object.values(G).map(g=>`<i style="background:${g[1]}"></i>`).join('')}</div></div>`;
+function vLogin(){
+  app.innerHTML=`<div class="auth">${heroSide('Bine ai venit la Act Corbu','<p>Aici îți alegi zilele din calendarul 2027, propui evenimente și vezi cine din comunitate ce știe să facă.</p><p>Ai nevoie de un cont. Dacă nu ai, îți trebuie un cod de invitație de la echipă.</p>')}
+<form class="card" id="fl" novalidate><h2 style="font-size:26px;margin-bottom:16px">Intră în cont</h2><div class="err" id="er"></div>
+<div class="f"><label for="lu">Nume de utilizator</label><input id="lu" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
+<div class="f"><label for="lp">Parolă</label><input id="lp" type="password" autocomplete="current-password" required></div>
+<button class="btn acc" style="width:100%">Intră</button>
+<p class="muted" style="text-align:center;margin:16px 0 0">Nu ai cont? <a href="#inregistrare"><b>Înregistrează-te</b></a></p></form></div>`;
+  $('#fl').addEventListener('submit',async e=>{e.preventDefault();const b=e.submitter||e.target.querySelector('button');b.disabled=true;$('#er').textContent='';
+    try{ME=await api.signIn($('#lu').value.trim().toLowerCase(),$('#lp').value);await loadAll();location.hash='#calendar'}catch(x){$('#er').textContent=friendly(x)}finally{b.disabled=false}});
+}
+const pills=(name,list,sel)=>`<div class="pills">${list.map((s,i)=>`<label class="pill"><input type="checkbox" name="${name}" value="${esc(s)}" id="${name}${i}" ${sel.includes(s)?'checked':''}><span>${esc(s)}</span></label>`).join('')}</div>`;
+const profileFields=p=>`<h3 class="sec">Despre tine</h3>
+<div class="f"><label for="fn">Numele afișat</label><input id="fn" value="${esc(p.full_name)}" autocomplete="name" placeholder="Prenume și inițiala numelui"><small>Așa te văd ceilalți membri.</small></div>
+<h3 class="sec">Aptitudini</h3><p class="muted" style="margin:-4px 0 10px">Bifează ce știi să faci. Ne ajută să găsim omul potrivit pentru fiecare atelier.</p>
+${pills('sk',SKILLS,p.skills||[])}
+<div class="f" style="margin-top:12px"><label for="so">Alte aptitudini</label><input id="so" value="${esc(p.skills_other)}" placeholder="De exemplu: sudură, croitorie, contabilitate"></div>
+<h3 class="sec">Contribuția ta</h3>
+<div class="f"><label for="co">Ce contribuție ți-ar plăcea să aduci în comunitate?</label><textarea id="co" placeholder="De exemplu: pot ține o dată pe lună un atelier de grădinărit cu copiii.">${esc(p.contribution)}</textarea></div>
+<div class="f"><span class="lbl">Când ești de obicei disponibil?</span>${pills('av',DAYS,p.availability||[])}</div>`;
+const readProfile=()=>({full_name:$('#fn').value.trim(),skills:[...document.querySelectorAll('input[name=sk]:checked')].map(i=>i.value),skills_other:$('#so').value.trim(),contribution:$('#co').value.trim(),availability:[...document.querySelectorAll('input[name=av]:checked')].map(i=>i.value)});
+function vRegister(){
+  app.innerHTML=`<div class="narrow"><div class="ph"><div><h1>Înregistrare</h1><p>Durează două minute. Codul de invitație îl primești de la echipa Act Corbu.</p></div></div>
+<form class="card" id="fr" novalidate><div class="err" id="er"></div>
+<h3 class="sec">Contul tău</h3>
+<div class="f"><label for="ru">Nume de utilizator</label><input id="ru" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="de exemplu: maria.p"><small>Litere mici, cifre, punct, cratimă, între 3 și 30 de caractere.</small></div>
+<div class="g2"><div class="f"><label for="rp">Parolă</label><input id="rp" type="password" autocomplete="new-password"><small>Cel puțin 8 caractere.</small></div>
+<div class="f"><label for="rp2">Repetă parola</label><input id="rp2" type="password" autocomplete="new-password"></div></div>
+<div class="f"><label for="ri">Cod de invitație</label><input id="ri" autocapitalize="characters" spellcheck="false"></div>
+${profileFields({full_name:'',skills:[],skills_other:'',contribution:'',availability:[]})}
+<h3 class="sec">Acord</h3>
+<label class="chk"><input type="checkbox" id="a16"><span>Am peste 16 ani.</span></label>
+<label class="chk"><input type="checkbox" id="agd"><span>Sunt de acord ca Act Corbu să păstreze datele din acest formular pentru organizarea activităților. Ce scriu aici văd ceilalți membri înregistrați. Îmi pot șterge oricând contul din pagina Profil.</span></label>
+<button class="btn acc" style="width:100%;margin-top:14px">Creează contul</button>
+<p class="muted" style="text-align:center;margin:16px 0 0">Ai deja cont? <a href="#intra"><b>Intră</b></a></p></form></div>`;
+  $('#fr').addEventListener('submit',async e=>{e.preventDefault();const er=$('#er'),b=e.submitter||e.target.querySelector('button');er.textContent='';
+    const f=Object.assign({username:$('#ru').value.trim().toLowerCase(),password:$('#rp').value,invite:$('#ri').value.trim(),over16:$('#a16').checked},readProfile());
+    const bad=!USER_RE.test(f.username)?'Numele de utilizator poate avea doar litere mici, cifre, punct și cratimă (3–30 de caractere).':f.password.length<8?'Parola trebuie să aibă cel puțin 8 caractere.':f.password!==$('#rp2').value?'Parolele nu coincid.':!f.invite?'Scrie codul de invitație.':!f.full_name?'Scrie numele afișat.':!f.over16?'Înregistrarea e deocamdată doar pentru persoane de peste 16 ani.':!$('#agd').checked?'Bifează acordul pentru date ca să putem crea contul.':'';
+    if(bad){er.textContent=bad;er.scrollIntoView({block:'center'});return}
+    b.disabled=true;
+    try{
+      if(!await api.inviteValid(f.invite))throw new Error('Codul de invitație nu e valid.');
+      if(!await api.usernameAvailable(f.username))throw new Error('Numele de utilizator e deja luat.');
+      ME=await api.signUp(f);if(!ME)throw new Error('Contul nu s-a putut crea. Încearcă din nou.');
+      await loadAll();toast('Bine ai venit, '+(ME.full_name||ME.username)+'!');location.hash='#calendar';
+    }catch(x){er.textContent=friendly(x);er.scrollIntoView({block:'center'})}finally{b.disabled=false}});
+}
+
+/* ───────── calendar ───────── */
+let cFilt=null,cFree=false,cMine=false;
+function legend(){
+  const tot={},got={};for(const r of ROWS){const a=slotAud(r);tot[a]=(tot[a]||0)+1;if(SLOTS[r.id]?.user_id)got[a]=(got[a]||0)+1}
+  return `<div class="cols5" id="lg">${Object.entries(G).map(([g,v])=>{let t=0,n=0;for(const k in S)if(S[k][0]===g){t+=tot[k]||0;n+=got[k]||0}
+    return `<div class="gc${cFilt===g?' on':''}" style="--c:${v[1]}"><button class="gh" data-g="${g}" aria-pressed="${cFilt===g}">${v[0]}<small>${n} din ${t}</small></button>${Object.keys(S).filter(k=>S[k][0]===g).map(k=>`<div class="sub" style="${vars(k)}"><i class="pat"></i><span>${esc(S[k][1])}</span><b>${got[k]||0} din ${tot[k]||0}</b></div>`).join('')}</div>`}).join('')}</div>
+<div class="chips"><button class="chip" data-x="free" aria-pressed="${cFree}">Doar zile libere</button><button class="chip" data-x="mine" aria-pressed="${cMine}">Doar zilele mele</button><span class="chip static"><i style="background:repeating-linear-gradient(135deg,#f4f5f8 0 3px,#d9dbe2 3px 6px)"></i>Săptămână liberă</span><span class="chip static"><i style="background:#d9dbe2"></i>Vacanță</span><span class="chip static"><i style="box-shadow:inset 0 0 0 1.5px #e4572e"></i>Sărbătoare</span></div>`;
+}
+function overview(){
+  let h='';
+  for(let m=1;m<=12;m++){const f=(new Date(2027,m-1,1).getDay()+6)%7,dn=new Date(2027,m,0).getDate();
+    let c=WD.map(w=>`<span class="dn">${w[0]}</span>`).join('')+'<span></span>'.repeat(f);
+    for(let d=1;d<=dn;d++){const k=KIND[m+'-'+d];
+      if(k.y==='r'){const r=RID[idOf(m,d)],a=slotAud(r),s=SLOTS[r.id],fl=!!s?.user_id;c+=`<button class="cell r${fl?' f':''}${s?.user_id===ME.id?' me':''}" style="${vars(a)}" data-id="${r.id}" aria-label="${d} ${MN[m-1]}, ${esc(lab(a))}${fl?', luată de '+esc(pName(s.user_id)):', liberă'}">${d}</button>`}
+      else c+=`<span class="cell ${k.y}" title="${esc(k.t||'')}">${d}</span>`}
+    h+=`<div class="mo"><h3>${MN[m-1]}</h3><div class="grid">${c}</div></div>`}
+  return h;
+}
+const audOpts=sel=>Object.entries(G).map(([g,v])=>`<optgroup label="${v[0]}">${Object.keys(S).filter(k=>S[k][0]===g).map(k=>`<option value="${k}" ${k===sel?'selected':''}>${esc(lab(k))}</option>`).join('')}</optgroup>`).join('');
+function evOpts(aud,sel){
+  const ap=EVS.filter(e=>e.status==='approved'),g=S[aud]?.[0];
+  const same=ap.filter(e=>S[e.audience]?.[0]===g),other=ap.filter(e=>S[e.audience]?.[0]!==g);
+  const o=l=>l.map(e=>`<option value="${e.id}" ${e.id===sel?'selected':''}>${esc(e.title)}</option>`).join('');
+  return `<option value="">— alege evenimentul —</option>${same.length?`<optgroup label="Potrivite pentru ${esc(G[g][0].toLowerCase())}">${o(same)}</optgroup>`:''}${other.length?`<optgroup label="Alte evenimente">${o(other)}</optgroup>`:''}`;
+}
+function rowHtml(r){
+  const s=SLOTS[r.id]||{},a=slotAud(r),mine=s.user_id&&s.user_id===ME.id,adm=isAdmin(),can=adm||mine,ev=s.event_id&&evById(s.event_id);
+  let who;
+  if(adm)who=`<select data-a="user" id="u-${r.id}"><option value="">— liberă —</option>${PROF.map(p=>`<option value="${p.id}" ${p.id===s.user_id?'selected':''}>${esc(p.full_name||p.username)}</option>`).join('')}</select>`;
+  else if(mine)who=`<div class="val">Tu <button class="btn line sm" data-a="free">Renunț</button></div>`;
+  else if(s.user_id)who=`<div class="val">${esc(pName(s.user_id))}</div>`;
+  else who=`<div class="val"><button class="btn acc sm" data-a="take">Iau eu ziua</button></div>`;
+  const evf=can?`<select data-a="event" id="e-${r.id}">${evOpts(a,s.event_id)}</select>`:`<div class="val">${ev?`<a href="#eveniment-${ev.id}">${esc(ev.title)}</a>`:'<span class="muted">—</span>'}</div>`;
+  return `<div class="row" id="r-${r.id}" data-id="${r.id}" style="${vars(a)}">
+<div class="dt"><b>${r.d}</b><span>${WD[r.wd]}</span>${s.user_id?'<i class="pat"></i>':''}</div>
+<div class="rf">
+<div><label for="a-${r.id}">Audiența</label>${can?`<select data-a="aud" id="a-${r.id}">${audOpts(a)}</select>`:`<div class="val">${esc(lab(a))}</div>`}</div>
+<div><label ${adm?`for="u-${r.id}"`:''}>Cine își ia ziua</label>${who}</div>
+<div><label ${can?`for="e-${r.id}"`:''}>Eveniment</label>${evf}${can&&ev?`<div style="margin-top:4px;font-size:14px"><a href="#eveniment-${ev.id}">Vezi detaliile evenimentului</a></div>`:''}${can&&!ev?`<div style="margin-top:4px;font-size:14px" class="muted">Nu găsești ce vrei? <a href="#propune-${r.id}">Propune un eveniment</a></div>`:''}</div>
+${can?`<div class="wide"><label for="n-${r.id}">Notă</label><input data-a="note" id="n-${r.id}" value="${esc(s.note||'')}" placeholder="Opțional: ce aduci, cu cine vii, ce ar trebui pregătit"></div>`:s.note?`<div class="wide muted">${esc(s.note)}</div>`:''}
+</div></div>`;
+}
+function listHtml(){
+  let h='';
+  for(let m=1;m<=12;m++){const rs=ROWS.filter(r=>r.m===m);
+    const pz=VAC.filter(v=>Math.floor(v[0]/100)<=m&&Math.floor(v[1]/100)>=m).map(v=>v[2]);
+    h+=`<section class="ms" id="m${m}"><h2>${MN[m-1]}</h2>${pz.length?`<p class="pz">Pauză: ${esc(pz.join(', '))}</p>`:''}${rs.length?rs.map(rowHtml).join(''):'<p class="muted">Pauză de vară: nimic programat.</p>'}</section>`}
+  return h;
+}
+function applyCal(){for(const r of ROWS){const s=SLOTS[r.id],el=document.getElementById('r-'+r.id);if(!el)continue;
+  el.classList.toggle('hid',!!(cFilt&&S[slotAud(r)][0]!==cFilt)||(cFree&&!!s?.user_id)||(cMine&&s?.user_id!==ME.id))}}
+function refreshTop(){$('#legend').innerHTML=legend();$('#months').innerHTML=overview()}
+async function vCalendar(arg){
+  app.innerHTML=`<div class="ph"><div><h1>Calendarul 2027</h1><p>Alege o zi liberă, apasă „Iau eu ziua” și atribuie-i un eveniment aprobat. Conturul arată cui ne adresăm; dungile apar când ziua e luată.</p></div><button class="btn line" id="csv">Descarcă tabel</button></div>
+<div id="legend">${legend()}</div><div class="months" id="months">${overview()}</div><div id="list">${listHtml()}</div>`;
+  applyCal();
+  $('#legend').addEventListener('click',e=>{const b=e.target.closest('[data-g],[data-x]');if(!b)return;
+    if(b.dataset.g)cFilt=cFilt===b.dataset.g?null:b.dataset.g;else if(b.dataset.x==='free'){cFree=!cFree;if(cFree)cMine=false}else{cMine=!cMine;if(cMine)cFree=false}
+    $('#legend').innerHTML=legend();applyCal()});
+  $('#months').addEventListener('click',e=>{const c=e.target.closest('.cell.r');if(!c)return;jump(c.dataset.id)});
+  const L=$('#list');
+  const act=async(row,fn)=>{const id=row.dataset.id,r=RID[id];row.style.opacity=.6;
+    try{await fn(id,r)}catch(x){toast(friendly(x));try{SLOTS={};for(const s of await api.slots())SLOTS[s.day]=s}catch(_){}}
+    row.outerHTML=rowHtml(r);refreshTop();applyCal()};
+  const cur=id=>Object.assign({day:id,audience:slotAud(RID[id]),user_id:null,event_id:null,note:''},SLOTS[id]);
+  L.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const row=b.closest('.row');
+    if(b.dataset.a==='take')act(row,async id=>{SLOTS[id]=await api.saveSlot(Object.assign(cur(id),{user_id:ME.id}));toast('Ziua e a ta. Acum alege evenimentul.')});
+    if(b.dataset.a==='free')act(row,async id=>{await api.clearSlot(id);delete SLOTS[id];toast('Ai eliberat ziua.')});
+  });
+  L.addEventListener('change',e=>{const t=e.target,a=t.dataset.a;if(!a)return;const row=t.closest('.row');
+    act(row,async id=>{const s=cur(id);
+      if(a==='aud')s.audience=t.value;
+      if(a==='event')s.event_id=t.value||null;
+      if(a==='note')s.note=t.value;
+      if(a==='user'){if(!t.value){await api.clearSlot(id);delete SLOTS[id];return}s.user_id=t.value}
+      SLOTS[id]=await api.saveSlot(s);toast('Salvat')})});
+  $('#csv').addEventListener('click',()=>{
+    const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+    const rows=[['Data','Ziua','Audiența','Cine își ia ziua','Eveniment','Participanți minim','Notă'],...ROWS.map(r=>{const s=SLOTS[r.id]||{},ev=s.event_id&&evById(s.event_id);return[r.id,WD[r.wd],lab(slotAud(r)),s.user_id?pName(s.user_id):'',ev?ev.title:'',ev?ev.min_participants:'',s.note||'']})];
+    const u=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(q).join(';')).join('\r\n')],{type:'text/csv'}));const x=document.createElement('a');x.href=u;x.download='Calendar Act Corbu 2027.csv';document.body.appendChild(x);x.click();x.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)});
+  if(arg&&RID[arg])jump(arg);
+}
+function jump(id){const row=document.getElementById('r-'+id);if(!row)return;row.classList.remove('hid');row.scrollIntoView({block:'center'});row.classList.add('flash');setTimeout(()=>row.classList.remove('flash'),1600)}
+
+/* ───────── evenimente ───────── */
+let eFilt='approved';
+const stTag=s=>s==='approved'?'<span class="tag ok">Aprobat</span>':s==='rejected'?'<span class="tag bad">Respins</span>':'<span class="tag wait">Așteaptă aprobare</span>';
+const daysOf=id=>Object.values(SLOTS).filter(s=>s.event_id===id).map(s=>s.day).sort();
+function vEvents(){
+  const pend=EVS.filter(e=>e.status==='proposed');
+  const F=[['approved','Aprobate'],['mine','Propunerile mele'],...(isAdmin()?[['proposed',`De aprobat (${pend.length})`],['rejected','Respinse']]:[])];
+  const list=EVS.filter(e=>eFilt==='mine'?e.created_by===ME.id:e.status===eFilt);
+  app.innerHTML=`<div class="ph"><div><h1>Evenimente</h1><p>Aici sunt activitățile pe care le putem pune în calendar. Oricine poate propune un eveniment; după ce îl aprobă echipa, îl poți atribui unei zile.</p></div><a class="btn acc" href="#propune">Propune un eveniment</a></div>
+<div class="chips" id="ef">${F.map(([k,t])=>`<button class="chip" data-f="${k}" aria-pressed="${eFilt===k}">${t}</button>`).join('')}</div>
+${list.length?`<div class="evs">${list.map(e=>{const d=daysOf(e.id).length;return `<a class="ev" href="#eveniment-${e.id}" style="${vars(e.audience)}"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><i class="sw pat"></i><span class="muted" style="font-size:14px;font-weight:700">${esc(lab(e.audience))}</span></div><h3>${esc(e.title)}</h3><p>${esc(e.description)}</p><div class="meta"><span>Minim ${e.min_participants} participanți</span>${e.duration?`<span>${esc(e.duration)}</span>`:''}<span>${d?`În calendar: ${d} ${d===1?'zi':'zile'}`:'Încă neprogramat'}</span></div>${e.status!=='approved'?`<div>${stTag(e.status)}</div>`:''}</a>`}).join('')}</div>`:`<div class="card" style="text-align:center"><p class="muted" style="margin:0 0 12px">${eFilt==='mine'?'Nu ai propus încă niciun eveniment.':eFilt==='proposed'?'Nicio propunere nu așteaptă aprobare.':'Nu e niciun eveniment aici încă.'}</p><a class="btn" href="#propune">Propune un eveniment</a></div>`}`;
+  $('#ef').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;eFilt=b.dataset.f;vEvents()});
+}
+function vEvent(id){
+  const e=evById(id);
+  if(!e){app.innerHTML=`<div class="card narrow"><h2>Evenimentul nu există</h2><p class="muted">Poate a fost șters sau încă nu e aprobat.</p><a class="btn" href="#evenimente">Toate evenimentele</a></div>`;return}
+  const mine=e.created_by===ME.id,adm=isAdmin(),canEdit=adm||(mine&&e.status!=='approved'),days=daysOf(e.id);
+  const mats=e.materials.split('\n').map(x=>x.trim()).filter(Boolean);
+  app.innerHTML=`<p style="margin:0 0 12px"><a href="#evenimente" class="muted"><b>← Toate evenimentele</b></a></p>
+<div class="dl"><div class="card" style="border-top:8px solid var(--c);${vars(e.audience)}">
+<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><i class="sw pat"></i><span class="muted" style="font-weight:800">${esc(lab(e.audience))}</span>${stTag(e.status)}</div>
+<h1 style="font-size:clamp(28px,4vw,40px)">${esc(e.title)}</h1>
+<div class="facts"><div><b>${e.min_participants}</b><span>participanți minim${e.max_participants?`, maxim ${e.max_participants}`:''}</span></div><div><b style="font-size:20px">${esc(e.duration||'—')}</b><span>durată</span></div><div><b style="font-size:20px">${esc(e.location||'—')}</b><span>unde</span></div></div>
+<h3 style="font-size:19px;margin:0 0 6px">Cum se desfășoară</h3><p class="prose">${esc(e.description||'Nu a fost descris încă.')}</p>
+${e.admin_note?`<div class="err" style="background:var(--soft);color:var(--ink);font-weight:600;margin-top:12px"><b>Nota echipei:</b> ${esc(e.admin_note)}</div>`:''}
+<p class="muted" style="font-size:14px;margin:16px 0 0">Propus de ${esc(pName(e.created_by))}</p>
+${canEdit||adm?`<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:16px">${canEdit?`<a class="btn line" href="#editeaza-${e.id}">Modifică</a><button class="btn line" id="del">Șterge</button>`:''}</div>`:''}
+</div>
+<div style="display:grid;gap:14px;align-content:start">
+<div class="card"><h3 style="font-size:19px;margin-bottom:8px">Materiale necesare</h3>${mats.length?`<ul class="mat">${mats.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p class="muted" style="margin:0">Nu sunt necesare materiale.</p>'}</div>
+<div class="card"><h3 style="font-size:19px;margin-bottom:8px">În calendar</h3>${days.length?`<div class="days">${days.map(d=>`<a href="#calendar-${d}"><span>${esc(dayLabel(d))}</span><span class="muted">${esc(pName(SLOTS[d].user_id))}</span></a>`).join('')}</div>`:`<p class="muted" style="margin:0">${e.status==='approved'?'Încă nu e atribuit niciunei zile. Ia o zi din calendar și alege-l din listă.':'Poate fi atribuit după ce îl aprobă echipa.'}</p>`}</div>
+${adm?`<div class="card"><h3 style="font-size:19px;margin-bottom:8px">Decizia echipei</h3><div class="f"><label for="an">Notă pentru cel care a propus</label><textarea id="an" style="min-height:80px">${esc(e.admin_note)}</textarea></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ok" id="ok">Aprobă</button><button class="btn bad" id="no">Respinge</button></div></div>`:''}
+</div></div>
+<div id="cf" hidden class="card narrow" style="margin-top:16px"><p style="margin:0 0 12px"><b>Sigur ștergi „${esc(e.title)}”?</b> ${days.length?`Va dispărea din ${days.length} ${days.length===1?'zi':'zile'} din calendar.`:''}</p><button class="btn bad" id="dy">Da, șterge</button> <button class="btn line" id="dn">Nu</button></div>`;
+  const setSt=async st=>{try{const x=await api.saveEvent({id:e.id,status:st,admin_note:$('#an').value.trim()});Object.assign(e,x);toast(st==='approved'?'Eveniment aprobat':'Eveniment respins');nav('eveniment');vEvent(e.id)}catch(x){toast(friendly(x))}};
+  $('#ok')?.addEventListener('click',()=>setSt('approved'));$('#no')?.addEventListener('click',()=>setSt('rejected'));
+  $('#del')?.addEventListener('click',()=>{$('#cf').hidden=false;$('#cf').scrollIntoView({block:'center'})});
+  $('#dn')?.addEventListener('click',()=>{$('#cf').hidden=true});
+  $('#dy')?.addEventListener('click',async()=>{try{await api.deleteEvent(e.id);EVS=EVS.filter(x=>x.id!==e.id);for(const s of Object.values(SLOTS))if(s.event_id===e.id)s.event_id=null;toast('Eveniment șters');location.hash='#evenimente'}catch(x){toast(friendly(x))}});
+}
+function vEventForm(arg){
+  const e=evById(arg)||{title:'',audience:RID[arg]?slotAud(RID[arg]):'ip',min_participants:5,max_participants:null,duration:'',location:'',description:'',materials:''};
+  const edit=!!e.id,day=RID[arg]?arg:null;
+  app.innerHTML=`<div class="narrow"><p style="margin:0 0 12px"><a href="${edit?'#eveniment-'+e.id:'#evenimente'}" class="muted"><b>← Înapoi</b></a></p>
+<div class="ph"><div><h1>${edit?'Modifică evenimentul':'Propune un eveniment'}</h1><p>${isAdmin()?'Ca membru al echipei, evenimentele tale sunt aprobate direct.':'Propunerea ajunge la echipă. După aprobare, o poți atribui unei zile din calendar.'}${day?` Ziua aleasă: ${esc(dayLabel(day))}.`:''}</p></div></div>
+<form class="card" id="fe" novalidate><div class="err" id="er"></div>
+<div class="f"><label for="et">Cum se numește activitatea</label><input id="et" value="${esc(e.title)}" maxlength="120" placeholder="De exemplu: Căsuțe pentru păsări"></div>
+<div class="f"><label for="ea">Audiența</label><select id="ea">${audOpts(e.audience)}</select></div>
+<div class="g2"><div class="f"><label for="emin">Număr minim de participanți</label><input id="emin" type="number" inputmode="numeric" min="1" value="${e.min_participants}"><small>Sub acest număr, activitatea nu are rost.</small></div>
+<div class="f"><label for="emax">Număr maxim (opțional)</label><input id="emax" type="number" inputmode="numeric" min="1" value="${e.max_participants??''}"></div></div>
+<div class="g2"><div class="f"><label for="ed">Durată</label><input id="ed" value="${esc(e.duration)}" placeholder="De exemplu: 90 de minute"></div>
+<div class="f"><label for="el">Unde</label><input id="el" value="${esc(e.location)}" placeholder="De exemplu: sala mare, curtea școlii"></div></div>
+<div class="f"><label for="eds">Cum se desfășoară</label><textarea id="eds" style="min-height:150px" placeholder="Pașii activității, cine ajută, ce iau participanții acasă.">${esc(e.description)}</textarea></div>
+<div class="f"><label for="em">Materiale necesare</label><textarea id="em" placeholder="Câte un material pe rând">${esc(e.materials)}</textarea><small>Scrie câte unul pe rând; în pagina evenimentului apar ca listă de bifat.</small></div>
+<button class="btn acc" style="width:100%">${edit?'Salvează':isAdmin()?'Adaugă evenimentul':'Trimite propunerea'}</button></form></div>`;
+  $('#fe').addEventListener('submit',async ev=>{ev.preventDefault();const er=$('#er'),b=ev.submitter||ev.target.querySelector('button');er.textContent='';
+    const mn=parseInt($('#emin').value,10),mx=$('#emax').value?parseInt($('#emax').value,10):null;
+    const x={title:$('#et').value.trim(),audience:$('#ea').value,min_participants:mn,max_participants:mx,duration:$('#ed').value.trim(),location:$('#el').value.trim(),description:$('#eds').value.trim(),materials:$('#em').value.trim()};
+    const bad=x.title.length<3?'Scrie un nume pentru activitate (cel puțin 3 caractere).':!(mn>=1)?'Numărul minim de participanți trebuie să fie cel puțin 1.':(mx!==null&&!(mx>=mn))?'Numărul maxim trebuie să fie mai mare decât cel minim.':!x.description?'Descrie pe scurt cum se desfășoară.':'';
+    if(bad){er.textContent=bad;return}
+    if(edit)x.id=e.id;else{x.created_by=ME.id;x.status=isAdmin()?'approved':'proposed'}
+    b.disabled=true;
+    try{const s=await api.saveEvent(x);const i=EVS.findIndex(q=>q.id===s.id);if(i>=0)EVS[i]=s;else EVS.unshift(s);
+      toast(edit?'Salvat':isAdmin()?'Eveniment adăugat':'Propunere trimisă echipei');location.hash='#eveniment-'+s.id}
+    catch(y){er.textContent=friendly(y)}finally{b.disabled=false}});
+}
+
+/* ───────── membri ───────── */
+let mSkill=null,mQ='';
+async function vMembers(){
+  const adm=isAdmin();
+  const list=PROF.filter(p=>(!mSkill||(p.skills||[]).includes(mSkill))&&(!mQ||[p.full_name,p.username,p.skills_other,p.contribution,(p.skills||[]).join(' ')].join(' ').toLowerCase().includes(mQ)));
+  app.innerHTML=`<div class="ph"><div><h1>Membri</h1><p>${PROF.length} oameni în comunitate. Caută după aptitudine ca să găsești pe cine te poate ajuta la un atelier.</p></div></div>
+<div class="f" style="max-width:420px"><label for="mq">Caută</label><input id="mq" type="search" value="${esc(mQ)}" placeholder="Nume, aptitudine, idee"></div>
+<div class="chips" id="mf">${SKILLS.map(s=>`<button class="chip" data-s="${esc(s)}" aria-pressed="${mSkill===s}">${esc(s)}</button>`).join('')}</div>
+<div class="mem" id="ml">${list.map(p=>`<div class="mc"><div style="display:flex;justify-content:space-between;gap:8px;align-items:start"><div><h3>${esc(p.full_name||p.username)}</h3><span class="u">@${esc(p.username)}</span></div>${p.role==='admin'?'<span class="tag">Echipa</span>':''}</div>
+<div class="sk">${(p.skills||[]).map(s=>`<span>${esc(s)}</span>`).join('')}${p.skills_other?`<span>${esc(p.skills_other)}</span>`:''}</div>
+${p.contribution?`<p>${esc(p.contribution)}</p>`:''}${(p.availability||[]).length?`<p class="muted" style="font-size:14px">Disponibil: ${esc(p.availability.join(', '))}</p>`:''}
+${adm&&p.id!==ME.id?`<button class="btn line sm" style="margin-top:10px" data-role="${p.id}">${p.role==='admin'?'Scoate din echipă':'Adaugă în echipă'}</button>`:''}</div>`).join('')||'<p class="muted">Nimeni nu se potrivește căutării.</p>'}</div>
+${adm?`<div class="card" style="margin-top:28px"><h2 style="font-size:24px;margin-bottom:6px">Coduri de invitație</h2><p class="muted" style="margin:0 0 12px">Doar echipa vede această secțiune. Dă codul doar oamenilor pe care îi vrei în comunitate.</p><div class="scroll"><table><thead><tr><th>Cod</th><th>Folosit</th><th>Stare</th><th></th></tr></thead><tbody id="inv"><tr><td colspan="4" class="muted">Se încarcă…</td></tr></tbody></table></div>
+<form id="ni" class="g2" style="margin-top:14px;align-items:end" novalidate><div class="f" style="margin:0"><label for="nic">Cod nou</label><input id="nic" autocapitalize="characters" placeholder="De exemplu: VOLUNTARI27"></div><div class="f" style="margin:0"><label for="nim">Câte înregistrări permite</label><input id="nim" type="number" min="1" value="20"></div><button class="btn" style="grid-column:1/-1;margin-top:10px">Creează codul</button></form></div>`:''}`;
+  const mq=$('#mq');mq.addEventListener('input',()=>{mQ=mq.value.trim().toLowerCase();const p=mq.selectionStart;vMembers().then(()=>{const n=$('#mq');n.focus();n.setSelectionRange(p,p)})});
+  $('#mf').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;mSkill=mSkill===b.dataset.s?null:b.dataset.s;vMembers()});
+  $('#ml').addEventListener('click',async e=>{const b=e.target.closest('[data-role]');if(!b)return;const p=pById(b.dataset.role);
+    try{const x=await api.updateProfile(p.id,{role:p.role==='admin'?'member':'admin'});Object.assign(p,x);toast('Rol schimbat');vMembers()}catch(y){toast(friendly(y))}});
+  if(adm){
+    const draw=async()=>{try{const L=await api.invites();$('#inv').innerHTML=L.map(i=>`<tr><td><b>${esc(i.code)}</b></td><td>${i.uses} din ${i.max_uses}</td><td>${i.active?'<span class="tag ok">Activ</span>':'<span class="tag">Oprit</span>'}</td><td><button class="btn line sm" data-c="${esc(i.code)}" data-on="${i.active}">${i.active?'Oprește':'Pornește'}</button></td></tr>`).join('')||'<tr><td colspan="4" class="muted">Niciun cod.</td></tr>'}catch(x){$('#inv').innerHTML=`<tr><td colspan="4">${esc(friendly(x))}</td></tr>`}};
+    draw();
+    $('#inv').addEventListener('click',async e=>{const b=e.target.closest('[data-c]');if(!b)return;try{await api.saveInvite({code:b.dataset.c,active:b.dataset.on!=='true'});draw()}catch(x){toast(friendly(x))}});
+    $('#ni').addEventListener('submit',async e=>{e.preventDefault();const c=$('#nic').value.trim().toUpperCase(),m=parseInt($('#nim').value,10);if(!/^[A-Z0-9-]{4,30}$/.test(c)){toast('Codul: 4–30 litere, cifre sau cratimă.');return}
+      try{await api.saveInvite({code:c,max_uses:m>0?m:20,active:true});$('#nic').value='';toast('Cod creat');draw()}catch(x){toast(friendly(x))}});
+  }
+}
+
+/* ───────── profil ───────── */
+let installEvt=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;const b=$('#inst');if(b)b.hidden=false});
+function vProfile(){
+  const mine=Object.values(SLOTS).filter(s=>s.user_id===ME.id).map(s=>s.day).sort();
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  app.innerHTML=`<div class="narrow"><div class="ph"><div><h1>${esc(ME.full_name||ME.username)}</h1><p>@${esc(ME.username)}${isAdmin()?' · echipa Act Corbu':''}</p></div><button class="btn line" id="out">Ieși din cont</button></div>
+${standalone?'':`<div class="card" style="margin-bottom:14px;background:var(--hero);color:#fff;border:0"><h3 style="font-size:19px;margin-bottom:6px">Pune Act Corbu pe telefon</h3><p style="margin:0 0 10px;color:#d5dbea">${ios?'În Safari, apasă butonul Partajează (pătratul cu săgeată), apoi „Adaugă pe ecranul principal”.':'Se deschide ca o aplicație, fără bara browserului.'}</p>${ios?'':`<button class="btn acc" id="inst" ${installEvt?'':'hidden'}>Instalează aplicația</button>${installEvt?'':'<p style="margin:0;color:#d5dbea;font-size:14px">În Chrome: meniul cu trei puncte → „Adaugă pe ecranul de pornire”.</p>'}`}</div>`}
+<div class="card" style="margin-bottom:14px"><h3 style="font-size:19px;margin-bottom:8px">Zilele tale</h3>${mine.length?`<div class="days">${mine.map(d=>{const ev=evById(SLOTS[d].event_id);return `<a href="#calendar-${d}"><span>${esc(dayLabel(d))}</span><span class="muted">${ev?esc(ev.title):'fără eveniment'}</span></a>`}).join('')}</div>`:'<p class="muted" style="margin:0">Încă nu ți-ai luat nicio zi. <a href="#calendar">Mergi la calendar</a></p>'}</div>
+<form class="card" id="fp" novalidate><div class="err" id="er"></div>${profileFields(ME)}<button class="btn acc" style="width:100%;margin-top:8px">Salvează profilul</button></form>
+<div class="card" style="margin-top:14px"><h3 style="font-size:19px;margin-bottom:6px">Șterge contul</h3><p class="muted" style="margin:0 0 10px">Îți ștergem contul și profilul. Zilele luate de tine devin libere; evenimentele propuse rămân, fără numele tău.</p><button class="btn line" id="dm">Vreau să-mi șterg contul</button><div id="dmc" hidden style="margin-top:10px"><p style="margin:0 0 10px"><b>Sigur? Nu se poate anula.</b></p><button class="btn bad" id="dmy">Da, șterge-mi contul</button></div></div></div>`;
+  $('#out').addEventListener('click',async()=>{await api.signOut();ME=null;location.hash='#intra'});
+  $('#inst')?.addEventListener('click',async()=>{if(!installEvt)return;installEvt.prompt();await installEvt.userChoice;installEvt=null;$('#inst').hidden=true});
+  $('#fp').addEventListener('submit',async e=>{e.preventDefault();const p=readProfile();if(!p.full_name){$('#er').textContent='Scrie numele afișat.';return}
+    try{const x=await api.updateProfile(ME.id,p);Object.assign(ME,x);const q=pById(ME.id);if(q)Object.assign(q,x);toast('Profil salvat')}catch(y){$('#er').textContent=friendly(y)}});
+  $('#dm').addEventListener('click',()=>{$('#dmc').hidden=false});
+  $('#dmy').addEventListener('click',async()=>{try{await api.deleteMe();ME=null;toast('Contul a fost șters');location.hash='#intra'}catch(y){toast(friendly(y))}});
+}
+
+/* ───────── pornire ───────── */
+async function boot(){
+  app.innerHTML='<p class="muted">Se încarcă…</p>';
+  if(LIVE){
+    try{await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js');
+      api=makeSupa(window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:true,autoRefreshToken:true}}))}
+    catch(e){app.innerHTML='<div class="card narrow"><h2>Nu ne putem conecta</h2><p class="muted">Verifică internetul și reîncarcă pagina.</p></div>';return}
+  }else{api=makeDemo();$('#demo').hidden=false}
+  try{ME=await api.session();if(ME)await loadAll()}catch(e){ME=null}
+  addEventListener('hashchange',route);route();
+  if('serviceWorker' in navigator&&location.protocol==='https:'&&LIVE){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+}
+boot();
+}
+</script>
+</body>
+</html>
