@@ -175,6 +175,40 @@ th,td{text-align:left;padding:8px 10px 8px 0;border-top:1px solid var(--line);ve
 .scroll{overflow-x:auto}
 </style>
 
+<style>
+/* program public, pagina zilei, raport */
+.pg{display:grid;gap:14px}
+.pc{background:var(--bg);border:1px solid var(--line);border-left:8px solid var(--c);border-radius:16px;padding:16px;display:grid;grid-template-columns:92px minmax(0,1fr);gap:16px}
+.pc .when b{display:block;font-size:32px;font-weight:900;line-height:1}
+.pc .when span{display:block;font-size:14px;color:var(--mute);font-weight:700}
+.pc h3{font-size:21px;margin:4px 0 6px}
+.pc p{margin:0 0 6px}
+@media(max-width:560px){.pc{grid-template-columns:minmax(0,1fr);gap:6px}.pc .when{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}}
+.meter{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:14px;font-weight:800;margin:10px 0 4px}
+.meter i{flex:1 1 120px;max-width:240px;height:9px;border-radius:9px;background:var(--vac);overflow:hidden;display:block}
+.meter u{display:block;height:100%;background:var(--c)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.rform{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.okmsg{background:light-dark(#e3f5ef,#163029);color:light-dark(#145c4f,#9fe3cf);border-radius:12px;padding:12px 14px;font-weight:700;margin-top:12px}
+.hero2{background:var(--hero);color:#fff;border-radius:20px;padding:clamp(20px,3vw,36px);margin-bottom:18px}
+.hero2 h1{font-size:clamp(28px,4.4vw,44px)}
+.hero2 p{color:#d5dbea;margin:8px 0 0;max-width:62ch}
+.hero2 a{color:#fff}
+.rg td,.rg th{vertical-align:middle}
+.rg input[type=checkbox]{width:26px;height:26px;accent-color:var(--ok);cursor:pointer}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0 20px}
+@media(max-width:720px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpis div{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px}
+.kpis b{display:block;font-size:34px;font-weight:900;line-height:1.05}
+.kpis span{font-size:13px;color:var(--mute);font-weight:700}
+.bars .br{display:grid;grid-template-columns:140px minmax(0,1fr) 40px;gap:10px;align-items:center;font-size:14px;font-weight:700;padding:5px 0}
+.bars .br i{height:12px;border-radius:6px;background:var(--vac);overflow:hidden;display:block}
+.bars .br u{display:block;height:100%;background:var(--c)}
+.cnt{font-size:13px;font-weight:800;color:var(--mute)}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:860px){.g3{grid-template-columns:minmax(0,1fr)}}
+.rf .tn{grid-column:1/-1;display:grid;grid-template-columns:140px minmax(0,1fr);gap:10px}
+</style>
 <script>window.ACT_CONFIG=window.ACT_CONFIG||null</script>
 <script src="config.js" onerror="void 0"></script>
 <script>
@@ -231,6 +265,23 @@ const $=s=>document.querySelector(s);
 const app=$('#app');
 let tt;function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,3200)}
 const USER_RE=/^[a-z0-9._-]{3,30}$/;
+const durMin=t=>{t=String(t||'').toLowerCase();const m=t.match(/\d+([.,]\d+)?/);if(!m)return 90;const n=parseFloat(m[0].replace(',','.'));return /min/.test(t)?Math.round(n):/or|h/.test(t)?Math.round(n*60):Math.round(n)};
+const icsEsc=s=>String(s||'').replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/[,;]/g,m=>'\\'+m);
+function icsFile(items){const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Act Corbu//RO','CALSCALE:GREGORIAN','METHOD:PUBLISH'];const st=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
+  for(const x of items){const d=x.day.replace(/-/g,''),[y,mo,dd]=x.day.split('-').map(Number);L.push('BEGIN:VEVENT','UID:'+x.day+'-'+(x.uid||'atelier')+'@actcorbu','DTSTAMP:'+st);
+    if(x.time){const [h,mi]=x.time.split(':').map(Number),e=new Date(y,mo-1,dd,h,mi+durMin(x.duration));L.push('DTSTART:'+d+'T'+x.time.replace(':','')+'00','DTEND:'+e.getFullYear()+pad(e.getMonth()+1)+pad(e.getDate())+'T'+pad(e.getHours())+pad(e.getMinutes())+'00')}
+    else{const e=new Date(y,mo-1,dd+1);L.push('DTSTART;VALUE=DATE:'+d,'DTEND;VALUE=DATE:'+e.getFullYear()+pad(e.getMonth()+1)+pad(e.getDate()))}
+    L.push('SUMMARY:'+icsEsc(x.title),'LOCATION:'+icsEsc(x.location),'DESCRIPTION:'+icsEsc(x.desc),'END:VEVENT')}
+  L.push('END:VCALENDAR');return L.join('\r\n')}
+function download(name,data,type){const u=URL.createObjectURL(new Blob([data],{type}));const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+const siteUrl=()=>location.origin+location.pathname;
+const short=(t,n)=>{t=String(t||'').replace(/\s+/g,' ').trim();return t.length>n?t.slice(0,n-1).replace(/\s\S*$/,'')+'…':t};
+const waLink=x=>'https://wa.me/?text='+encodeURIComponent(`${x.title}\n${dayLabel(x.day)}${x.time?', ora '+x.time:''}${x.location?' · '+x.location:''}\n${short(x.desc,160)}\nÎnscrie-te aici: ${siteUrl()}#program`);
+const shareBtns=x=>`<a class="btn line sm" href="${waLink(x)}" target="_blank" rel="noopener">Trimite pe WhatsApp</a><button class="btn line sm" data-ics='${esc(JSON.stringify(x))}'>Adaugă în calendar</button>`;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ics]');if(!b)return;try{const x=JSON.parse(b.dataset.ics);download('Act Corbu '+x.day+'.ics',icsFile([x]),'text/calendar')}catch(_){}});
+const meter=(reg,min,max)=>{const left=min-reg;return `<div class="meter"><span>${reg} înscriși</span><i><u style="width:${Math.min(100,min?reg/min*100:100)}%"></u></i><span class="muted">${left>0?`mai trebuie ${left} până la minimul de ${min}`:`minimul de ${min} e atins`}${max?` · maxim ${max}`:''}</span></div>`};
+const DEF_TIME={k:'15:30',ado:'16:00',ad:'18:00',ig:'17:00',com:'18:00'};
+const defTime=a=>a==='cs'?'10:00':DEF_TIME[S[a]?.[0]]||'';
 const uid=()=>(crypto.randomUUID?crypto.randomUUID():'x'+Math.random().toString(16).slice(2)+Date.now().toString(16));
 
 /* ───────── backend: Supabase sau demo local ───────── */
@@ -258,12 +309,19 @@ function makeSupa(sb){
     async clearSlot(day){chk(await sb.from('calendar_slots').delete().eq('day',day))},
     async invites(){return chk(await sb.from('invite_codes').select('*').order('created_at',{ascending:false}))},
     async saveInvite(i){return chk(await sb.from('invite_codes').upsert(i).select().single())},
-    async deleteMe(){chk(await sb.rpc('delete_my_account'));await sb.auth.signOut()}
+    async deleteMe(){chk(await sb.rpc('delete_my_account'));await sb.auth.signOut()},
+    async program(){return chk(await sb.rpc('public_program',{}))},
+    async register(day,name,phone,people,consent){return chk(await sb.rpc('register_for',{p_day:day,p_name:name,p_phone:phone,p_people:people,p_consent:consent}))},
+    async dayCounts(){return chk(await sb.rpc('day_counts'))},
+    async registrations(day){let q=sb.from('registrations').select('*').order('created_at');if(day)q=q.eq('day',day);return chk(await q)},
+    async addReg(r){return chk(await sb.from('registrations').insert(r).select().single())},
+    async updReg(id,p){return chk(await sb.from('registrations').update(p).eq('id',id).select().single())},
+    async delReg(id){chk(await sb.from('registrations').delete().eq('id',id))}
   };
 }
 
 function makeDemo(){
-  const K='actcorbu-demo-v1';let mem=null;
+  const K='actcorbu-demo-v2';let mem=null;
   const seed=()=>{const a=uid(),b=uid(),c=uid(),e1=uid(),e2=uid(),e3=uid(),e4=uid(),now=new Date().toISOString();
     return {me:null,pw:{echipa:'demo1234',maria:'demo1234',ion:'demo1234'},
     invites:[{code:'CORBU2027',max_uses:100,uses:3,active:true,created_at:now}],
@@ -276,7 +334,8 @@ function makeDemo(){
       {id:e2,title:'Ghișeul din buzunar',audience:'at',min_participants:4,max_participants:12,duration:'75 de minute',location:'Sala mare',description:'Vârstnicii vin cu telefonul lor. Un voluntar la trei oameni: programări online, plăți sigure, cum recunoști un site oficial.',materials:'Prelungitoare și încărcătoare\nFișe tipărite cu pașii',status:'approved',admin_note:'',created_by:a,created_at:now,updated_at:now},
       {id:e3,title:'Brățări din mărgele',audience:'kh',min_participants:5,max_participants:15,duration:'60 de minute',location:'Sala mică',description:'Fiecare copil face o brățară pentru cineva drag. Învățăm modele și numărăm mărgele.',materials:'Mărgele colorate\nAță elastică\nFoarfece cu vârf rotunjit',status:'approved',admin_note:'',created_by:b,created_at:now,updated_at:now},
       {id:e4,title:'Seară de film documentar',audience:'ae',min_participants:8,max_participants:null,duration:'2 ore',location:'Sala mare',description:'Un documentar scurt despre comunitate, apoi discuție liberă.',materials:'Proiector\nBoxe\nCeai și biscuiți',status:'proposed',admin_note:'',created_by:b,created_at:now,updated_at:now}],
-    slots:[{day:'2027-01-12',audience:'at',user_id:a,event_id:e2,note:''},{day:'2027-01-11',audience:'kh',user_id:b,event_id:e3,note:'Aduc eu mărgelele'},{day:'2027-01-13',audience:'ip',user_id:c,event_id:e1,note:''}]}};
+    slots:[{day:'2027-01-12',audience:'at',user_id:a,event_id:e2,note:'',start_time:'18:00'},{day:'2027-01-11',audience:'kh',user_id:b,event_id:e3,note:'Aduc eu mărgelele',start_time:'15:30'},{day:'2027-01-13',audience:'ip',user_id:c,event_id:e1,note:'',start_time:'17:00'}],
+    regs:[{id:uid(),day:'2027-01-11',event_id:e3,name:'Elena (mama lui Vlad)',phone:'0722555111',people:2,attended:null,walk_in:false,created_at:now},{id:uid(),day:'2027-01-11',event_id:e3,name:'Bunica Ileana',phone:'0744555222',people:1,attended:null,walk_in:false,created_at:now},{id:uid(),day:'2027-01-12',event_id:e2,name:'Nea Costel',phone:'0755555333',people:1,attended:null,walk_in:false,created_at:now}]}};
   const load=()=>{if(mem)return mem;try{mem=JSON.parse(localStorage.getItem(K)||'null')}catch(_){}return mem=mem||seed()};
   const save=()=>{try{localStorage.setItem(K,JSON.stringify(mem))}catch(_){}};
   const D=()=>load();const me=()=>D().profiles.find(p=>p.id===D().me);
@@ -306,40 +365,64 @@ function makeDemo(){
     async clearSlot(day){const x=D().slots.find(q=>q.day===day);if(x&&!isAdmin()&&x.user_id!==me().id)throw new Error('Nu poți elibera această zi.');D().slots=D().slots.filter(q=>q.day!==day);save()},
     async invites(){if(!isAdmin())throw new Error('Doar echipa');return wait(D().invites.slice())},
     async saveInvite(i){if(!isAdmin())throw new Error('Doar echipa');const x=D().invites.find(q=>q.code===i.code);if(x)Object.assign(x,i);else D().invites.unshift(Object.assign({uses:0,active:true,created_at:new Date().toISOString()},i));save();return wait(i)},
-    async deleteMe(){const m=me();D().profiles=D().profiles.filter(p=>p.id!==m.id);D().slots.forEach(s=>{if(s.user_id===m.id)s.user_id=null});D().slots=D().slots.filter(s=>s.user_id);D().me=null;save()}
+    async deleteMe(){const m=me();D().profiles=D().profiles.filter(p=>p.id!==m.id);D().slots.forEach(s=>{if(s.user_id===m.id)s.user_id=null});D().slots=D().slots.filter(s=>s.user_id);D().me=null;save()},
+    async program(){const t=new Date(),from=`${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}`,e2=new Date(t.getFullYear(),t.getMonth(),t.getDate()+70),to=`${e2.getFullYear()}-${pad(e2.getMonth()+1)}-${pad(e2.getDate())}`;
+      return wait(D().slots.filter(s=>s.event_id&&s.day>=from&&s.day<=to).map(s=>{const e=D().events.find(x=>x.id===s.event_id);if(!e||e.status!=='approved')return null;
+        return {day:s.day,start_time:s.start_time||null,audience:s.audience||e.audience,event_id:e.id,title:e.title,description:e.description,location:e.location,duration:e.duration,materials:e.materials,min_participants:e.min_participants,max_participants:e.max_participants,registered:D().regs.filter(r=>r.day===s.day&&!r.walk_in).reduce((a,r)=>a+r.people,0)}}).filter(Boolean).sort((a,b)=>a.day<b.day?-1:1))},
+    async register(day,name,phone,people,consent){const ph=String(phone||'').replace(/\D/g,''),nm=String(name||'').trim();
+      if(!consent)throw new Error('CONSENT_REQUIRED');if(nm.length<2)throw new Error('NAME_INVALID');if(ph.length<9||ph.length>15)throw new Error('PHONE_INVALID');if(!(people>=1&&people<=10))throw new Error('PEOPLE_INVALID');
+      const s=D().slots.find(x=>x.day===day),e=s&&D().events.find(x=>x.id===s.event_id);if(!e||e.status!=='approved')throw new Error('DAY_UNAVAILABLE');
+      const R=D().regs.filter(r=>r.day===day&&!r.walk_in),tot=R.reduce((a,r)=>a+r.people,0),old=R.find(r=>r.phone===ph);const was=old?old.people:0;
+      if(e.max_participants&&tot-was+people>e.max_participants)throw new Error('FULL');
+      if(old)Object.assign(old,{name:nm,people});else D().regs.push({id:uid(),day,event_id:e.id,name:nm,phone:ph,people,attended:null,walk_in:false,created_at:new Date().toISOString()});save();return wait(tot-was+people)},
+    async dayCounts(){const m={};for(const r of D().regs){const c=m[r.day]||(m[r.day]={day:r.day,registered:0,attended:0});if(!r.walk_in)c.registered+=r.people;if(r.attended)c.attended+=r.people}return wait(Object.values(m))},
+    async registrations(day){const m=me(),can=d=>isAdmin()||D().slots.some(s=>s.day===d&&s.user_id===m.id);return wait(D().regs.filter(r=>(!day||r.day===day)&&can(r.day)).map(r=>({...r})))},
+    async addReg(r){const m=me();if(!isAdmin()&&!D().slots.some(s=>s.day===r.day&&s.user_id===m.id))throw new Error('row-level security');const x=Object.assign({id:uid(),attended:null,walk_in:false,people:1,phone:'',created_at:new Date().toISOString()},r);D().regs.push(x);save();return wait(x)},
+    async updReg(id,p){const x=D().regs.find(r=>r.id===id);Object.assign(x,p);save();return wait({...x})},
+    async delReg(id){D().regs=D().regs.filter(r=>r.id!==id);save()}
   };
 }
 
 /* ───────── stare ───────── */
-let api,ME=null,PROF=[],EVS=[],SLOTS={};
+let api,ME=null,PROF=[],EVS=[],SLOTS={},COUNTS={};
 const isAdmin=()=>ME?.role==='admin';
 const pById=id=>PROF.find(p=>p.id===id);
 const pName=id=>{const p=pById(id);return p?(p.full_name||p.username):'membru șters'};
 const evById=id=>EVS.find(e=>e.id===id);
 const slotAud=r=>(SLOTS[r.id]&&SLOTS[r.id].audience)||r.def;
-async function loadAll(){[PROF,EVS]=await Promise.all([api.profiles(),api.events()]);SLOTS={};for(const s of await api.slots())SLOTS[s.day]=s}
+async function loadAll(){[PROF,EVS]=await Promise.all([api.profiles(),api.events()]);SLOTS={};for(const s of await api.slots())SLOTS[s.day]=s;await loadCounts()}
+async function loadCounts(){COUNTS={};try{for(const c of await api.dayCounts())COUNTS[c.day]=c}catch(_){}}
+const slotInfo=d=>{const s=SLOTS[d],e=s&&s.event_id&&evById(s.event_id);if(!e)return null;return {day:d,time:s.start_time||'',title:e.title,location:e.location,duration:e.duration,desc:e.description,uid:e.id}};
 const friendly=e=>{const m=String(e&&e.message||e||'');
   if(/INVITE_INVALID/.test(m))return 'Codul de invitație nu e valid.';
   if(/USERNAME_TAKEN|already registered/i.test(m))return 'Numele de utilizator e deja luat.';
   if(/AGE_REQUIRED/.test(m))return 'Înregistrarea e deocamdată doar pentru persoane de peste 16 ani.';
   if(/row-level security|violates/i.test(m))return 'Nu ai voie să faci această modificare, sau ziua a fost luată între timp.';
   if(/Failed to fetch|NetworkError/i.test(m))return 'Nu e conexiune la internet. Încearcă din nou.';
+  if(/FULL/.test(m))return 'Nu mai sunt locuri la acest atelier.';
+  if(/PHONE_INVALID/.test(m))return 'Scrie un număr de telefon valid, ca să te putem anunța dacă se schimbă ceva.';
+  if(/NAME_INVALID/.test(m))return 'Scrie numele tău (cel puțin 2 litere).';
+  if(/PEOPLE_INVALID/.test(m))return 'Puteți fi între 1 și 10 persoane.';
+  if(/CONSENT_REQUIRED/.test(m))return 'Bifează acordul ca să te putem înscrie.';
+  if(/DAY_PAST/.test(m))return 'Atelierul a trecut deja.';
+  if(/DAY_UNAVAILABLE/.test(m))return 'Atelierul nu mai e în program.';
   return m||'A apărut o eroare.'};
 
 /* ───────── navigare ───────── */
 function nav(route){
   const pend=isAdmin()?EVS.filter(e=>e.status==='proposed').length:0;
-  const L=[['calendar','Calendar'],['evenimente','Evenimente',pend],['membri','Membri'],['profil','Profil']];
-  $('#nav').innerHTML=ME?L.map(([h,t,n])=>`<a href="#${h}" ${route===h||(h==='evenimente'&&/^(eveniment|editeaza|propune)/.test(route))?'aria-current="page"':''}>${t}${n?`<span class="n">${n}</span>`:''}</a>`).join(''):'';
+  const L=ME?[['calendar','Calendar'],['evenimente','Evenimente',pend],['membri','Membri'],...(isAdmin()?[['raport','Raport']]:[]),['profil','Profil']]:[['program','Program'],['intra','Intră']];
+  const cur=h=>route===h||(h==='evenimente'&&/^(eveniment|editeaza|propune)$/.test(route))||(h==='calendar'&&route==='zi');
+  $('#nav').innerHTML=L.map(([h,t,n])=>`<a href="#${h}" ${cur(h)?'aria-current="page"':''}>${t}${n?`<span class="n">${n}</span>`:''}</a>`).join('');
   document.body.classList.toggle('in',!!ME);
 }
 async function route(){
-  const h=decodeURIComponent(location.hash.slice(1))||'calendar';
+  const h=decodeURIComponent(location.hash.slice(1))||(ME?'calendar':'program');
   const [r,...rest]=h.split('-');const arg=rest.join('-');
-  if(!ME&&!['intra','inregistrare'].includes(r)){location.hash='#intra';return}
+  if(!ME&&!['intra','inregistrare','program'].includes(r)){location.hash='#program';return}
   if(ME&&['intra','inregistrare'].includes(r)){location.hash='#calendar';return}
   nav(r);window.scrollTo(0,0);
-  const V={intra:vLogin,inregistrare:vRegister,calendar:vCalendar,evenimente:vEvents,eveniment:vEvent,propune:vEventForm,editeaza:vEventForm,membri:vMembers,profil:vProfile}[r]||vCalendar;
+  const V={intra:vLogin,inregistrare:vRegister,program:vProgram,calendar:vCalendar,zi:vDay,raport:vReport,evenimente:vEvents,eveniment:vEvent,propune:vEventForm,editeaza:vEventForm,membri:vMembers,profil:vProfile}[r]||vCalendar;
   try{await V(arg)}catch(e){app.innerHTML=`<div class="card narrow"><h2>Ceva n-a mers</h2><p class="muted">${esc(friendly(e))}</p><a class="btn" href="#calendar">Înapoi la calendar</a></div>`}
 }
 
@@ -351,7 +434,7 @@ function vLogin(){
 <div class="f"><label for="lu">Nume de utilizator</label><input id="lu" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
 <div class="f"><label for="lp">Parolă</label><input id="lp" type="password" autocomplete="current-password" required></div>
 <button class="btn acc" style="width:100%">Intră</button>
-<p class="muted" style="text-align:center;margin:16px 0 0">Nu ai cont? <a href="#inregistrare"><b>Înregistrează-te</b></a></p></form></div>`;
+<p class="muted" style="text-align:center;margin:16px 0 0">Nu ai cont? <a href="#inregistrare"><b>Înregistrează-te</b></a></p><p class="muted" style="text-align:center;margin:8px 0 0">Vrei doar să participi la un atelier? <a href="#program"><b>Vezi programul</b></a></p></form></div>`;
   $('#fl').addEventListener('submit',async e=>{e.preventDefault();const b=e.submitter||e.target.querySelector('button');b.disabled=true;$('#er').textContent='';
     try{ME=await api.signIn($('#lu').value.trim().toLowerCase(),$('#lp').value);await loadAll();location.hash='#calendar'}catch(x){$('#er').textContent=friendly(x)}finally{b.disabled=false}});
 }
@@ -430,8 +513,8 @@ function rowHtml(r){
 <div class="rf">
 <div><label for="a-${r.id}">Audiența</label>${can?`<select data-a="aud" id="a-${r.id}">${audOpts(a)}</select>`:`<div class="val">${esc(lab(a))}</div>`}</div>
 <div><label ${adm?`for="u-${r.id}"`:''}>Cine își ia ziua</label>${who}</div>
-<div><label ${can?`for="e-${r.id}"`:''}>Eveniment</label>${evf}${can&&ev?`<div style="margin-top:4px;font-size:14px"><a href="#eveniment-${ev.id}">Vezi detaliile evenimentului</a></div>`:''}${can&&!ev?`<div style="margin-top:4px;font-size:14px" class="muted">Nu găsești ce vrei? <a href="#propune-${r.id}">Propune un eveniment</a></div>`:''}</div>
-${can?`<div class="wide"><label for="n-${r.id}">Notă</label><input data-a="note" id="n-${r.id}" value="${esc(s.note||'')}" placeholder="Opțional: ce aduci, cu cine vii, ce ar trebui pregătit"></div>`:s.note?`<div class="wide muted">${esc(s.note)}</div>`:''}
+<div><label ${can?`for="e-${r.id}"`:''}>Eveniment</label>${evf}${ev?`<div style="margin-top:6px;font-size:14px;font-weight:700"><a href="#zi-${r.id}">Înscrieri${can?' și prezență':''}</a> · <span class="muted">${COUNTS[r.id]?.registered||0} înscriși din minim ${ev.min_participants}</span>${can?` · <a href="#eveniment-${ev.id}">detalii</a>`:''}</div>`:''}${can&&!ev?`<div style="margin-top:4px;font-size:14px" class="muted">Nu găsești ce vrei? <a href="#propune-${r.id}">Propune un eveniment</a></div>`:''}</div>
+${can?`<div class="tn"><div><label for="t-${r.id}">Ora</label><input type="time" data-a="time" id="t-${r.id}" value="${esc(s.start_time||'')}"></div><div><label for="n-${r.id}">Notă</label><input data-a="note" id="n-${r.id}" value="${esc(s.note||'')}" placeholder="Opțional: ce aduci, cu cine vii, ce ar trebui pregătit"></div></div>`:(s.start_time||s.note)?`<div class="wide muted">${s.start_time?'Ora '+esc(s.start_time)+(s.note?' · ':''):''}${esc(s.note||'')}</div>`:''}
 </div></div>`;
 }
 function listHtml(){
@@ -445,7 +528,7 @@ function applyCal(){for(const r of ROWS){const s=SLOTS[r.id],el=document.getElem
   el.classList.toggle('hid',!!(cFilt&&S[slotAud(r)][0]!==cFilt)||(cFree&&!!s?.user_id)||(cMine&&s?.user_id!==ME.id))}}
 function refreshTop(){$('#legend').innerHTML=legend();$('#months').innerHTML=overview()}
 async function vCalendar(arg){
-  app.innerHTML=`<div class="ph"><div><h1>Calendarul 2027</h1><p>Alege o zi liberă, apasă „Iau eu ziua” și atribuie-i un eveniment aprobat. Conturul arată cui ne adresăm; dungile apar când ziua e luată.</p></div><button class="btn line" id="csv">Descarcă tabel</button></div>
+  app.innerHTML=`<div class="ph"><div><h1>Calendarul 2027</h1><p>Alege o zi liberă, apasă „Iau eu ziua”, atribuie-i un eveniment aprobat și o oră. Atelierele cu eveniment apar automat în <a href="#program">programul public</a>, unde oricine se poate înscrie.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn line" href="#program">Programul public</a><button class="btn line" id="csv">Descarcă tabel</button></div></div>
 <div id="legend">${legend()}</div><div class="months" id="months">${overview()}</div><div id="list">${listHtml()}</div>`;
   applyCal();
   $('#legend').addEventListener('click',e=>{const b=e.target.closest('[data-g],[data-x]');if(!b)return;
@@ -456,9 +539,9 @@ async function vCalendar(arg){
   const act=async(row,fn)=>{const id=row.dataset.id,r=RID[id];row.style.opacity=.6;
     try{await fn(id,r)}catch(x){toast(friendly(x));try{SLOTS={};for(const s of await api.slots())SLOTS[s.day]=s}catch(_){}}
     row.outerHTML=rowHtml(r);refreshTop();applyCal()};
-  const cur=id=>Object.assign({day:id,audience:slotAud(RID[id]),user_id:null,event_id:null,note:''},SLOTS[id]);
+  const cur=id=>Object.assign({day:id,audience:slotAud(RID[id]),user_id:null,event_id:null,note:'',start_time:null},SLOTS[id]);
   L.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const row=b.closest('.row');
-    if(b.dataset.a==='take')act(row,async id=>{SLOTS[id]=await api.saveSlot(Object.assign(cur(id),{user_id:ME.id}));toast('Ziua e a ta. Acum alege evenimentul.')});
+    if(b.dataset.a==='take')act(row,async id=>{const c=cur(id);SLOTS[id]=await api.saveSlot(Object.assign(c,{user_id:ME.id,start_time:c.start_time||defTime(c.audience)||null}));toast('Ziua e a ta. Acum alege evenimentul și ora.')});
     if(b.dataset.a==='free')act(row,async id=>{await api.clearSlot(id);delete SLOTS[id];toast('Ai eliberat ziua.')});
   });
   L.addEventListener('change',e=>{const t=e.target,a=t.dataset.a;if(!a)return;const row=t.closest('.row');
@@ -466,11 +549,12 @@ async function vCalendar(arg){
       if(a==='aud')s.audience=t.value;
       if(a==='event')s.event_id=t.value||null;
       if(a==='note')s.note=t.value;
-      if(a==='user'){if(!t.value){await api.clearSlot(id);delete SLOTS[id];return}s.user_id=t.value}
+      if(a==='time')s.start_time=t.value||null;
+      if(a==='user'){if(!t.value){await api.clearSlot(id);delete SLOTS[id];return}s.user_id=t.value;s.start_time=s.start_time||defTime(s.audience)||null}
       SLOTS[id]=await api.saveSlot(s);toast('Salvat')})});
   $('#csv').addEventListener('click',()=>{
     const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-    const rows=[['Data','Ziua','Audiența','Cine își ia ziua','Eveniment','Participanți minim','Notă'],...ROWS.map(r=>{const s=SLOTS[r.id]||{},ev=s.event_id&&evById(s.event_id);return[r.id,WD[r.wd],lab(slotAud(r)),s.user_id?pName(s.user_id):'',ev?ev.title:'',ev?ev.min_participants:'',s.note||'']})];
+    const rows=[['Data','Ziua','Ora','Audiența','Cine își ia ziua','Eveniment','Participanți minim','Înscriși','Prezenți','Notă'],...ROWS.map(r=>{const s=SLOTS[r.id]||{},ev=s.event_id&&evById(s.event_id),c=COUNTS[r.id]||{};return[r.id,WD[r.wd],s.start_time||'',lab(slotAud(r)),s.user_id?pName(s.user_id):'',ev?ev.title:'',ev?ev.min_participants:'',c.registered||'',c.attended||'',s.note||'']})];
     const u=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(q).join(';')).join('\r\n')],{type:'text/csv'}));const x=document.createElement('a');x.href=u;x.download='Calendar Act Corbu 2027.csv';document.body.appendChild(x);x.click();x.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)});
   if(arg&&RID[arg])jump(arg);
 }
@@ -506,7 +590,7 @@ ${canEdit||adm?`<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:16px"
 </div>
 <div style="display:grid;gap:14px;align-content:start">
 <div class="card"><h3 style="font-size:19px;margin-bottom:8px">Materiale necesare</h3>${mats.length?`<ul class="mat">${mats.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p class="muted" style="margin:0">Nu sunt necesare materiale.</p>'}</div>
-<div class="card"><h3 style="font-size:19px;margin-bottom:8px">În calendar</h3>${days.length?`<div class="days">${days.map(d=>`<a href="#calendar-${d}"><span>${esc(dayLabel(d))}</span><span class="muted">${esc(pName(SLOTS[d].user_id))}</span></a>`).join('')}</div>`:`<p class="muted" style="margin:0">${e.status==='approved'?'Încă nu e atribuit niciunei zile. Ia o zi din calendar și alege-l din listă.':'Poate fi atribuit după ce îl aprobă echipa.'}</p>`}</div>
+<div class="card"><h3 style="font-size:19px;margin-bottom:8px">În calendar</h3>${days.length?`<div class="days">${days.map(d=>`<a href="#zi-${d}"><span>${esc(dayLabel(d))}${SLOTS[d].start_time?', '+esc(SLOTS[d].start_time):''}</span><span class="muted">${COUNTS[d]?.registered||0} înscriși · ${esc(pName(SLOTS[d].user_id))}</span></a>`).join('')}</div>${(()=>{const t=new Date(),td=`${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}`,nx=days.find(d=>d>=td);return nx&&e.status==='approved'?`<p class="muted" style="margin:12px 0 6px;font-size:14px">Următorul: ${esc(dayLabel(nx))}</p><div class="acts" style="margin:0">${shareBtns(slotInfo(nx))}</div>`:''})()}`:`<p class="muted" style="margin:0">${e.status==='approved'?'Încă nu e atribuit niciunei zile. Ia o zi din calendar și alege-l din listă.':'Poate fi atribuit după ce îl aprobă echipa.'}</p>`}</div>
 ${adm?`<div class="card"><h3 style="font-size:19px;margin-bottom:8px">Decizia echipei</h3><div class="f"><label for="an">Notă pentru cel care a propus</label><textarea id="an" style="min-height:80px">${esc(e.admin_note)}</textarea></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ok" id="ok">Aprobă</button><button class="btn bad" id="no">Respinge</button></div></div>`:''}
 </div></div>
 <div id="cf" hidden class="card narrow" style="margin-top:16px"><p style="margin:0 0 12px"><b>Sigur ștergi „${esc(e.title)}”?</b> ${days.length?`Va dispărea din ${days.length} ${days.length===1?'zi':'zile'} din calendar.`:''}</p><button class="btn bad" id="dy">Da, șterge</button> <button class="btn line" id="dn">Nu</button></div>`;
@@ -541,6 +625,114 @@ function vEventForm(arg){
     try{const s=await api.saveEvent(x);const i=EVS.findIndex(q=>q.id===s.id);if(i>=0)EVS[i]=s;else EVS.unshift(s);
       toast(edit?'Salvat':isAdmin()?'Eveniment adăugat':'Propunere trimisă echipei');location.hash='#eveniment-'+s.id}
     catch(y){er.textContent=friendly(y)}finally{b.disabled=false}});
+}
+
+/* ───────── program public ───────── */
+const todayStr=()=>{const t=new Date();return `${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}`};
+function progCard(x){
+  const [y,m,d]=x.day.split('-').map(Number),wd=(new Date(y,m-1,d).getDay()+6)%7,full=x.max_participants&&x.registered>=x.max_participants;
+  const info={day:x.day,time:x.start_time||'',title:x.title,location:x.location,duration:x.duration,desc:x.description,uid:x.event_id};
+  return `<article class="pc" style="${vars(x.audience)}" id="p-${x.day}"><div class="when"><b>${d}</b><span>${MN[m-1].toLowerCase()}</span><span>${WD[wd]}${x.start_time?', ora '+esc(x.start_time):''}</span></div>
+<div><span class="cnt"><i class="sw pat"></i> ${esc(lab(x.audience))}</span><h3>${esc(x.title)}</h3><p>${esc(short(x.description,260))}</p>
+${x.location||x.duration?`<div class="muted" style="font-size:14px;font-weight:700">${[x.location,x.duration].filter(Boolean).map(esc).join(' · ')}</div>`:''}
+<div data-m>${meter(x.registered,x.min_participants,x.max_participants)}</div>
+<div class="acts">${full?'<span class="tag">Toate locurile sunt ocupate</span>':`<button class="btn acc" data-reg="${x.day}">Vin și eu</button>`}${shareBtns(info)}</div>
+<form class="rform" id="rf-${x.day}" data-day="${x.day}" hidden novalidate><div class="err" data-e></div>
+<div class="g2"><div class="f"><label for="rn-${x.day}">Numele tău</label><input id="rn-${x.day}" autocomplete="name" placeholder="De exemplu: Elena Popescu"></div>
+<div class="f"><label for="rp-${x.day}">Telefon</label><input id="rp-${x.day}" type="tel" inputmode="tel" autocomplete="tel" placeholder="07xx xxx xxx"><small>Doar ca să te anunțăm dacă se schimbă ceva.</small></div></div>
+<div class="f" style="max-width:220px"><label for="rc-${x.day}">Câte persoane veniți?</label><input id="rc-${x.day}" type="number" inputmode="numeric" min="1" max="10" value="1"><small>Dacă vii cu copiii, numără-i și pe ei.</small></div>
+<label class="chk"><input type="checkbox" id="ra-${x.day}"><span>Sunt de acord ca numele și telefonul să le vadă doar cine ține atelierul și echipa Act Corbu, ca să mă anunțe despre acest atelier.</span></label>
+<button class="btn acc" style="margin-top:6px">Trimite înscrierea</button></form></div></article>`;
+}
+async function vProgram(){
+  app.innerHTML='<p class="muted">Se încarcă programul…</p>';
+  const L=await api.program();
+  app.innerHTML=`<div class="hero2"><h1>Ce urmează la Act Corbu</h1><p>Ateliere gratuite pentru copii, adolescenți, adulți și familii. Alege unul, apasă „Vin și eu” și lasă-ne un nume și un telefon. Nu ai nevoie de cont.</p>${ME?'':'<p style="margin-top:12px;font-size:15px">Ești voluntar sau ții ateliere? <a href="#intra"><b>Intră în cont</b></a></p>'}</div>
+${L.length?`<div class="pg">${L.map(progCard).join('')}</div>`:'<div class="card"><p class="muted" style="margin:0">Încă nu sunt ateliere anunțate pentru săptămânile următoare. Revino curând.</p></div>'}`;
+  app.querySelectorAll('[data-reg]').forEach(b=>b.addEventListener('click',()=>{const f=document.getElementById('rf-'+b.dataset.reg);f.hidden=!f.hidden;if(!f.hidden)f.querySelector('input').focus()}));
+  app.querySelectorAll('.rform').forEach(f=>f.addEventListener('submit',async e=>{e.preventDefault();const d=f.dataset.day,er=f.querySelector('[data-e]'),b=f.querySelector('button');er.textContent='';
+    const name=$('#rn-'+d).value.trim(),phone=$('#rp-'+d).value,people=parseInt($('#rc-'+d).value,10),ok=$('#ra-'+d).checked;
+    const bad=name.length<2?'Scrie numele tău.':phone.replace(/\D/g,'').length<9?'Scrie un număr de telefon valid.':!(people>=1&&people<=10)?'Puteți fi între 1 și 10 persoane.':!ok?'Bifează acordul ca să te putem înscrie.':'';
+    if(bad){er.textContent=bad;return}
+    b.disabled=true;
+    try{const tot=await api.register(d,name,phone,people,true);const x=L.find(q=>q.day===d);x.registered=tot;
+      f.closest('article').querySelector('[data-m]').innerHTML=meter(tot,x.min_participants,x.max_participants);
+      f.outerHTML=`<div class="okmsg">Gata, ${esc(name.split(' ')[0])}, te-am trecut pe listă. Ne vedem ${esc(dayLabel(d).toLowerCase())}${x.start_time?', la ora '+esc(x.start_time):''}! Dacă te răzgândești sau vrei să schimbi numărul de persoane, înscrie-te din nou cu același telefon.</div>`;
+      if(ME)await loadCounts()}
+    catch(y){er.textContent=friendly(y);b.disabled=false}}));
+}
+
+/* ───────── pagina zilei: înscrieri și prezență ───────── */
+async function vDay(day){
+  const s=SLOTS[day],ev=s&&s.event_id&&evById(s.event_id);
+  if(!RID[day]||!ev){app.innerHTML=`<div class="card narrow"><h2>Ziua nu are încă un eveniment</h2><p class="muted">Ia ziua din calendar și alege un eveniment aprobat.</p><a class="btn" href="#calendar-${esc(day)}">Mergi la calendar</a></div>`;return}
+  const can=isAdmin()||s.user_id===ME.id,info=slotInfo(day),past=day<todayStr();
+  let regs=[];if(can){try{regs=await api.registrations(day)}catch(_){}}
+  const tot=regs.filter(r=>!r.walk_in).reduce((a,r)=>a+r.people,0),pres=regs.filter(r=>r.attended).reduce((a,r)=>a+r.people,0);
+  const reg=can?tot:(COUNTS[day]?.registered||0);
+  app.innerHTML=`<p style="margin:0 0 12px"><a href="#calendar-${day}" class="muted"><b>← Înapoi la calendar</b></a></p>
+<div class="card" style="border-top:8px solid var(--c);${vars(slotAud(RID[day]))}">
+<span class="cnt"><i class="sw pat"></i> ${esc(lab(slotAud(RID[day])))}</span>
+<h1 style="font-size:clamp(26px,4vw,38px);margin:6px 0 4px">${esc(dayLabel(day))}${s.start_time?', ora '+esc(s.start_time):''}</h1>
+<p style="margin:0;font-size:18px"><a href="#eveniment-${ev.id}"><b>${esc(ev.title)}</b></a> · ține atelierul ${esc(pName(s.user_id))}${ev.location?' · '+esc(ev.location):''}</p>
+${meter(reg,ev.min_participants,ev.max_participants)}
+<div class="acts">${shareBtns(info)}${s.start_time?'':'<span class="muted" style="font-size:14px;align-self:center">Pune o oră în calendar ca invitația să fie completă.</span>'}</div></div>
+${can?`<div class="card" style="margin-top:14px"><div class="ph" style="margin-bottom:8px"><div><h2 style="font-size:24px">${past?'Cine a venit':'Cine s-a înscris'}</h2><p>Bifează în ziua atelierului cine a venit. Așa aflăm câți revin și pe cine să sunăm.</p></div><div class="cnt" style="font-size:15px">${pres} prezenți din ${tot} înscriși</div></div>
+${regs.length?`<div class="scroll"><table class="rg"><thead><tr><th style="width:70px">A venit</th><th>Nume</th><th>Telefon</th><th>Persoane</th><th></th></tr></thead><tbody>${regs.map(r=>`<tr data-id="${r.id}"><td><input type="checkbox" data-att aria-label="${esc(r.name)} a venit" ${r.attended?'checked':''}></td><td><b>${esc(r.name)}</b>${r.walk_in?' <span class="tag">venit fără înscriere</span>':''}</td><td>${r.phone?`<a href="tel:${esc(r.phone)}">${esc(r.phone)}</a>`:'<span class="muted">—</span>'}</td><td>${r.people}</td><td><button class="btn line sm" data-del>Șterge</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">Încă nu s-a înscris nimeni. Trimite invitația pe WhatsApp.</p>'}
+<form id="wi" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line)" novalidate><h3 style="font-size:17px;margin-bottom:8px">A venit cineva fără să se înscrie?</h3>
+<div class="g3"><div class="f"><label for="wn">Nume</label><input id="wn"></div><div class="f"><label for="wp">Telefon (opțional)</label><input id="wp" type="tel" inputmode="tel"></div><div class="f"><label for="wc">Persoane</label><input id="wc" type="number" min="1" max="10" value="1"></div></div>
+<button class="btn">Adaugă ca prezent</button></form>
+<p class="muted" style="font-size:13px;margin:14px 0 0">Telefoanele le vezi doar tu și echipa. Nu le copia în alte grupuri.</p></div>`
+:`<div class="card" style="margin-top:14px"><p class="muted" style="margin:0">Lista înscrișilor o vede doar cine ține atelierul și echipa.</p></div>`}`;
+  if(!can)return;
+  const T=app.querySelector('.rg');
+  T?.addEventListener('change',async e=>{const c=e.target.closest('[data-att]');if(!c)return;const id=c.closest('tr').dataset.id;
+    try{await api.updReg(id,{attended:c.checked});await loadCounts();vDay(day)}catch(y){toast(friendly(y));c.checked=!c.checked}});
+  T?.addEventListener('click',async e=>{const b=e.target.closest('[data-del]');if(!b)return;const tr=b.closest('tr');
+    if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Sigur?';b.classList.add('bad');return}
+    try{await api.delReg(tr.dataset.id);await loadCounts();vDay(day)}catch(y){toast(friendly(y))}});
+  $('#wi').addEventListener('submit',async e=>{e.preventDefault();const n=$('#wn').value.trim(),p=$('#wp').value.replace(/\D/g,''),c=parseInt($('#wc').value,10);
+    if(n.length<2){toast('Scrie numele.');return}if(p&&(p.length<9||p.length>15)){toast('Telefonul nu pare valid.');return}
+    try{await api.addReg({day,event_id:ev.id,name:n,phone:p,people:c>=1&&c<=10?c:1,walk_in:true,attended:true});await loadCounts();toast('Adăugat');vDay(day)}catch(y){toast(friendly(y))}});
+}
+
+/* ───────── raport (echipa) ───────── */
+let rPer=null;
+const PER={T1:['2027-01-01','2027-03-31','T1 (ian.–mar.)'],T2:['2027-04-01','2027-06-30','T2 (apr.–iun.)'],T3:['2027-07-01','2027-09-30','T3 (iul.–sep.)'],T4:['2027-10-01','2027-12-31','T4 (oct.–dec.)'],an:['2027-01-01','2027-12-31','Tot anul']};
+async function vReport(){
+  if(!isAdmin()){location.hash='#calendar';return}
+  app.innerHTML='<p class="muted">Se calculează…</p>';
+  const regs=await api.registrations();
+  const td=todayStr();
+  if(!rPer){rPer='an';for(const k of ['T1','T2','T3','T4'])if(td>=PER[k][0]&&td<=PER[k][1])rPer=k}
+  const [a,b,label]=PER[rPer],end=b<td?b:td;
+  const key=r=>r.phone?'p'+r.phone:'n'+r.name.trim().toLowerCase();
+  const att=regs.filter(r=>r.attended),inP=att.filter(r=>r.day>=a&&r.day<=b);
+  const first={},daysBy={},last={},who={};
+  for(const r of att.slice().sort((x,y)=>x.day<y.day?-1:1)){const k=key(r);if(!first[k])first[k]=r.day;(daysBy[k]=daysBy[k]||new Set()).add(r.day);last[k]=r.day;who[k]=r}
+  const keysP=new Set(inP.map(key));
+  const persons=inP.reduce((s,r)=>s+r.people,0);
+  const nNew=[...keysP].filter(k=>first[k]>=a).length;
+  const nRet=[...keysP].filter(k=>[...daysBy[k]].filter(d=>d<=b).length>=2).length;
+  const held=[...new Set(inP.map(r=>r.day))];
+  const below=held.filter(d=>{const e=SLOTS[d]&&evById(SLOTS[d].event_id);const p=inP.filter(r=>r.day===d).reduce((s,r)=>s+r.people,0);return e&&p<e.min_participants}).length;
+  const noShow=regs.filter(r=>!r.walk_in&&r.day>=a&&r.day<=b&&r.day<td&&r.attended!==true).reduce((s,r)=>s+r.people,0);
+  const byG={};for(const r of inP){const g=S[slotAud(RID[r.day]||{id:r.day,def:'cx'})]?.[0]||'com';byG[g]=(byG[g]||0)+r.people}
+  const maxG=Math.max(1,...Object.values(byG));
+  const unmarked=Object.values(SLOTS).filter(s=>s.event_id&&s.day>=a&&s.day<=b&&s.day<=td).map(s=>s.day).filter(d=>{const R=regs.filter(r=>r.day===d);return !R.some(r=>r.attended)}).sort();
+  const lim=new Date(end);lim.setDate(lim.getDate()-60);const limS=`${lim.getFullYear()}-${pad(lim.getMonth()+1)}-${pad(lim.getDate())}`;
+  const call=Object.keys(last).filter(k=>last[k]<limS&&last[k]>=a.slice(0,4)+'-01-01').sort((x,y)=>last[x]<last[y]?1:-1).slice(0,40);
+  const fac={};for(const d of held){const u=SLOTS[d]?.user_id;if(u)fac[u]=(fac[u]||0)+1}
+  app.innerHTML=`<div class="ph"><div><h1>Raport</h1><p>Indicatorii se calculează din prezența bifată în paginile zilelor. Contează câți revin, nu câți vin o dată.</p></div></div>
+<div class="chips" id="rp">${Object.entries(PER).map(([k,v])=>`<button class="chip" data-p="${k}" aria-pressed="${rPer===k}">${v[2]}</button>`).join('')}</div>
+<div class="kpis"><div><b>${persons}</b><span>persoane prezente</span></div><div><b>${keysP.size}</b><span>participanți diferiți</span></div><div><b>${nRet}</b><span>au revenit (2+ ateliere)</span></div><div><b>${nNew}</b><span>noi în perioadă</span></div>
+<div><b>${held.length}</b><span>ateliere cu prezența bifată</span></div><div><b>${below}</b><span>sub numărul minim</span></div><div><b>${noShow}</b><span>înscriși care n-au venit</span></div><div><b>${Object.keys(fac).length}</b><span>facilitatori activi</span></div></div>
+<div class="g3" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+<div class="card"><h3 style="font-size:19px;margin-bottom:10px">Pe audiențe</h3><div class="bars">${Object.entries(G).map(([g,v])=>`<div class="br" style="--c:${v[1]}"><span>${v[0]}</span><i><u style="width:${(byG[g]||0)/maxG*100}%"></u></i><b>${byG[g]||0}</b></div>`).join('')}</div><p class="muted" style="font-size:14px;margin:10px 0 0">O audiență cu zero sau foarte puțini arată cine lipsește încă.</p></div>
+<div class="card"><h3 style="font-size:19px;margin-bottom:10px">Facilitatori</h3>${Object.keys(fac).length?`<div class="days">${Object.entries(fac).sort((x,y)=>y[1]-x[1]).map(([u,n])=>`<a href="#membri"><span>${esc(pName(u))}</span><span class="muted">${n} ${n===1?'atelier':'ateliere'}${n>=3?' · stabil':''}</span></a>`).join('')}</div>`:'<p class="muted" style="margin:0">Încă nu e niciun atelier cu prezența bifată.</p>'}</div></div>
+<div class="card" style="margin-top:14px"><h3 style="font-size:19px;margin-bottom:6px">Prezență nebifată</h3>${unmarked.length?`<p class="muted" style="margin:0 0 6px;font-size:14px">Ateliere care au avut loc, dar nu au nicio prezență bifată. Roagă-l pe cel care le-a ținut să le completeze.</p><div class="days">${unmarked.map(d=>`<a href="#zi-${d}"><span>${esc(dayLabel(d))}</span><span class="muted">${esc(pName(SLOTS[d].user_id))}</span></a>`).join('')}</div>`:'<p class="muted" style="margin:0">Totul e bifat.</p>'}</div>
+<div class="card" style="margin-top:14px"><h3 style="font-size:19px;margin-bottom:6px">De sunat</h3><p class="muted" style="margin:0 0 6px;font-size:14px">Oameni care au venit cel puțin o dată, dar nu mai au venit de peste 60 de zile. O întrebare scurtă („ce v-ar face să reveniți?”) spune ce nu merge.</p>${call.length?`<div class="scroll"><table><thead><tr><th>Nume</th><th>Telefon</th><th>Ultima dată</th><th>De câte ori</th></tr></thead><tbody>${call.map(k=>`<tr><td>${esc(who[k].name)}</td><td>${who[k].phone?`<a href="tel:${esc(who[k].phone)}">${esc(who[k].phone)}</a>`:'—'}</td><td>${esc(dayLabel(last[k]))}</td><td>${daysBy[k].size}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted" style="margin:0">Nimeni deocamdată.</p>'}</div>`;
+  $('#rp').addEventListener('click',e=>{const x=e.target.closest('[data-p]');if(!x)return;rPer=x.dataset.p;vReport()});
 }
 
 /* ───────── membri ───────── */
@@ -578,10 +770,11 @@ function vProfile(){
   const ios=/iphone|ipad|ipod/i.test(navigator.userAgent),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
   app.innerHTML=`<div class="narrow"><div class="ph"><div><h1>${esc(ME.full_name||ME.username)}</h1><p>@${esc(ME.username)}${isAdmin()?' · echipa Act Corbu':''}</p></div><button class="btn line" id="out">Ieși din cont</button></div>
 ${standalone?'':`<div class="card" style="margin-bottom:14px;background:var(--hero);color:#fff;border:0"><h3 style="font-size:19px;margin-bottom:6px">Pune Act Corbu pe telefon</h3><p style="margin:0 0 10px;color:#d5dbea">${ios?'În Safari, apasă butonul Partajează (pătratul cu săgeată), apoi „Adaugă pe ecranul principal”.':'Se deschide ca o aplicație, fără bara browserului.'}</p>${ios?'':`<button class="btn acc" id="inst" ${installEvt?'':'hidden'}>Instalează aplicația</button>${installEvt?'':'<p style="margin:0;color:#d5dbea;font-size:14px">În Chrome: meniul cu trei puncte → „Adaugă pe ecranul de pornire”.</p>'}`}</div>`}
-<div class="card" style="margin-bottom:14px"><h3 style="font-size:19px;margin-bottom:8px">Zilele tale</h3>${mine.length?`<div class="days">${mine.map(d=>{const ev=evById(SLOTS[d].event_id);return `<a href="#calendar-${d}"><span>${esc(dayLabel(d))}</span><span class="muted">${ev?esc(ev.title):'fără eveniment'}</span></a>`}).join('')}</div>`:'<p class="muted" style="margin:0">Încă nu ți-ai luat nicio zi. <a href="#calendar">Mergi la calendar</a></p>'}</div>
+<div class="card" style="margin-bottom:14px"><h3 style="font-size:19px;margin-bottom:8px">Zilele tale</h3>${mine.length?`<div class="days">${mine.map(d=>{const ev=evById(SLOTS[d].event_id);return `<a href="#zi-${d}"><span>${esc(dayLabel(d))}${SLOTS[d].start_time?', '+esc(SLOTS[d].start_time):''}</span><span class="muted">${ev?esc(ev.title)+' · '+(COUNTS[d]?.registered||0)+' înscriși':'fără eveniment'}</span></a>`}).join('')}</div><button class="btn line sm" id="icsall" style="margin-top:12px">Adaugă toate în calendarul meu</button>`:'<p class="muted" style="margin:0">Încă nu ți-ai luat nicio zi. <a href="#calendar">Mergi la calendar</a></p>'}</div>
 <form class="card" id="fp" novalidate><div class="err" id="er"></div>${profileFields(ME)}<button class="btn acc" style="width:100%;margin-top:8px">Salvează profilul</button></form>
 <div class="card" style="margin-top:14px"><h3 style="font-size:19px;margin-bottom:6px">Șterge contul</h3><p class="muted" style="margin:0 0 10px">Îți ștergem contul și profilul. Zilele luate de tine devin libere; evenimentele propuse rămân, fără numele tău.</p><button class="btn line" id="dm">Vreau să-mi șterg contul</button><div id="dmc" hidden style="margin-top:10px"><p style="margin:0 0 10px"><b>Sigur? Nu se poate anula.</b></p><button class="btn bad" id="dmy">Da, șterge-mi contul</button></div></div></div>`;
-  $('#out').addEventListener('click',async()=>{await api.signOut();ME=null;location.hash='#intra'});
+  $('#out').addEventListener('click',async()=>{await api.signOut();ME=null;location.hash='#program'});
+  $('#icsall')?.addEventListener('click',()=>{const L=mine.map(d=>slotInfo(d)||{day:d,title:'Atelier Act Corbu',time:SLOTS[d].start_time||''});download('Zilele mele Act Corbu.ics',icsFile(L),'text/calendar')});
   $('#inst')?.addEventListener('click',async()=>{if(!installEvt)return;installEvt.prompt();await installEvt.userChoice;installEvt=null;$('#inst').hidden=true});
   $('#fp').addEventListener('submit',async e=>{e.preventDefault();const p=readProfile();if(!p.full_name){$('#er').textContent='Scrie numele afișat.';return}
     try{const x=await api.updateProfile(ME.id,p);Object.assign(ME,x);const q=pById(ME.id);if(q)Object.assign(q,x);toast('Profil salvat')}catch(y){$('#er').textContent=friendly(y)}});

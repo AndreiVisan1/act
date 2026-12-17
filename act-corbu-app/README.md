@@ -23,6 +23,8 @@ Dacă deschizi `index.html` fără `config.js`, aplicația pornește în **mod d
 5. Copiază `config.example.js` ca `config.js` și pune acolo cele două valori. Cheia „anon” poate fi publică: datele sunt protejate de regulile din `schema.sql`.
 6. Schimbă codul de invitație de probă: **Table Editor → invite_codes**. Șterge `CORBU2027` sau oprește-l (coloana `active`) și adaugă codul vostru. După ce devii administrator, poți gestiona codurile și din pagina **Membri**.
 
+7. Rulează la fel și `supabase/migration-2-inscrieri.sql` (înscrieri fără cont, ora atelierelor, prezență).
+
 ### 2. Site-ul (GitHub Pages, gratuit)
 1. Creează un repository nou pe GitHub, de exemplu `act-corbu`. Pentru GitHub Pages gratuit, repository-ul trebuie să fie public. Codul nu conține parole sau date personale.
 2. Încarcă toate fișierele din acest folder, inclusiv `config.js`.

@@ -158,6 +158,16 @@ end $$;
 revoke all on function public.delete_my_account() from public;
 grant execute on function public.delete_my_account() to authenticated;
 
+-- Acces prin API pentru utilizatorii autentificați (filtrat apoi de regulile de mai jos).
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on public.profiles, public.invite_codes, public.events, public.calendar_slots to authenticated;
+
+-- Funcțiile interne nu se pot apela din afară.
+revoke execute on function public.delete_my_account() from anon, public;
+revoke execute on function public.handle_new_user(), public.protect_profile(), public.touch_event() from anon, authenticated, public;
+revoke execute on function public.is_admin() from anon, public;
+grant execute on function public.is_admin() to authenticated;
+
 -- ───────────────────────── Reguli de acces (RLS) ─────────────────────────
 
 alter table public.profiles       enable row level security;
